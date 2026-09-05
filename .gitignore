@@ -1,0 +1,74 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files
+.env*
+!.env.example
+
+# secrets — never commit a service account, even by accident
+/credentials/
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+
+# firebase cli
+firebase-debug.log*
+.firebase/
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+*snapshot*.json
+dojo-contacts-*.json
+*-tmp.mjs
+
+# apphosting.yaml is deliberately NOT ignored. Firebase App Hosting uploads the
+# source honouring ignore rules, so an ignored apphosting.yaml never reaches the
+# build — the app deploys with no NEXT_PUBLIC_* values and fails at runtime with
+# auth/invalid-api-key and empty Firestore reads. It carries only values the
+# browser receives anyway; real secrets are referenced by NAME from Secret
+# Manager. See docs/TRAPS.md.
+
+# Operational records
+deploy-record.json
+smoke-record.json
+
+# Your tournament's own configuration. Ignored HERE so a clone always starts
+# from the sample data in src/lib/seed/ — a committed one upstream would
+# silently become everybody's defaults. In your own fork, delete this line and
+# commit yours: it carries no secrets and it is the record of your event.
+/taikai.config.json
+
+# The identifier denylist for verify:clean. Never published — see the check.
+scripts/.clean-terms

@@ -1,0 +1,39 @@
+name: Feature request
+description: Something this should be able to do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Two things worth knowing before you write this up:
+
+        - **Vocabulary is already configurable.** If you want different words in
+          the UI — club instead of dojo, referee instead of shinpan — that is
+          `LABELS` in `src/lib/branding.ts`, not a code change. Please do not
+          open a request to rename Firestore collections.
+        - **Features that only make sense for one organisation** belong in a
+          fork or behind a setting. Say how yours generalises.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: Describe the situation at a real tournament, not the solution.
+      placeholder: >
+        Our shinpan rotate between courts during the day, and there is nowhere to
+        record who is on which court after the first rotation.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What did you have in mind?
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you be able to work on it?
+      options:
+        - "No"
+        - Maybe, with guidance
+        - "Yes"
+    validations:
+      required: true

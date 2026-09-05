@@ -1,0 +1,59 @@
+name: Running this for your club
+description: You run a tournament and want help getting this working — setup, configuration, or someone on call for the day.
+title: "[Club] "
+labels: ["setup-help"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Anyone is welcome to run this themselves for free — see
+        [docs/DEPLOY.md](../blob/main/docs/DEPLOY.md). This template is for when
+        you would rather have help.
+
+        **This is a public issue.** Do not put personal details, addresses or
+        anything about your members in it. Rough numbers and dates are enough to
+        start a conversation.
+  - type: input
+    id: event
+    attributes:
+      label: What is the event?
+      placeholder: An annual kendo taikai, roughly 150 competitors, one day
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When is it, and when does registration open?
+      placeholder: Tournament in April; registration would open in February
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: What would help most?
+      multiple: true
+      options:
+        - Getting it set up at all
+        - Configuring divisions, pricing and the schedule
+        - Taking registration payments
+        - Someone reachable on the day of the event
+        - Not sure yet — I want to understand what is involved
+    validations:
+      required: true
+  - type: dropdown
+    id: technical
+    attributes:
+      label: Is there anyone technical involved?
+      options:
+        - Nobody — we need this handled
+        - Somebody comfortable with a computer, but not a developer
+        - Somebody who can use a terminal and an AI coding tool
+        - A developer
+    validations:
+      required: true
+  - type: textarea
+    id: anything
+    attributes:
+      label: Anything else?
+      description: Constraints, deadlines, or what you use now.
+      placeholder: We currently run it on a spreadsheet and hand-drawn brackets.

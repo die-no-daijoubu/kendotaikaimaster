@@ -1,0 +1,45 @@
+name: Bug report
+description: Something behaves incorrectly.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste registrant data, real names, email addresses or anything
+        from a live event.** Reproduce it with sample data, or describe it.
+
+        If it touches auth, the dojo-portal token, payments or the audit log,
+        please report it privately instead — see
+        [SECURITY.md](../blob/main/.github/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How do you reproduce it?
+      placeholder: |
+        1. Seed a fresh year
+        2. Go to /admin/brackets
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: checks
+    attributes:
+      label: Does `npm run verify` still pass?
+      description: It needs no server, no network and no Firebase project.
+      options:
+        - "Yes"
+        - "No — it fails"
+        - I have not run it
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Windows 11, Node 22.21, local dev server

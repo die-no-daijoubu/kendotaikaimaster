@@ -1,0 +1,14 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or discussion
+    url: https://github.com/die-no-daijoubu/kendotaikaimaster/discussions
+    about: Not sure it is a bug? Ask here — including "would this work for our event?"
+  - name: Setting it up yourself
+    url: https://github.com/die-no-daijoubu/kendotaikaimaster/blob/main/docs/DEPLOY.md
+    about: The full setup runbook, from an empty Google account to a running site.
+  - name: Email the project
+    url: mailto:kendotaikaimaster@gmail.com
+    about: Anything you would rather not ask in public. Bugs and questions are better as issues — they help the next person.
+  - name: Security issue
+    url: https://github.com/die-no-daijoubu/kendotaikaimaster/blob/main/.github/SECURITY.md
+    about: Auth, dojo-portal tokens, payments or the audit log — please report privately.

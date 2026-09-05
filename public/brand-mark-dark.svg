@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 446 419" role="img" aria-label="Placeholder mark">
+  <!--
+    Placeholder mark. Replace public/brand-mark-light.svg (for dark grounds) and
+    public/brand-mark-dark.svg (for light grounds) with your own, or point
+    NEXT_PUBLIC_BRAND_MARK_* at different files. Set them to "" to show the
+    event name as text only.
+  -->
+  <g fill="none" stroke="#1B2A5E" stroke-width="18" stroke-linecap="round">
+    <circle cx="223" cy="209" r="150" opacity="0.35"/>
+    <path d="M143 289 L303 129"/>
+    <path d="M143 129 L303 289"/>
+  </g>
+  <circle cx="223" cy="209" r="26" fill="#8A7340"/>
+</svg>

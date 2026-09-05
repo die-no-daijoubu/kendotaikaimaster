@@ -1,0 +1,11 @@
+# Normalise line endings so a clone is byte-identical on Windows and Linux.
+# Not cosmetic: a CRLF .env.local parsed as empty and cost a debugging session
+# (docs/TRAPS.md). Scripts and config are pinned to LF regardless of platform.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff binary
+*.woff2 binary

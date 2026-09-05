@@ -1,0 +1,447 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Default palette — kendo indigo and shinai bamboo.
+ *
+ *   indigo   the aizome of a worn kendogi. The dark ground the mark sits on,
+ *            and --primary in light mode.
+ *   bamboo   a shinai's straw, not brass. The headline accent.
+ *   cream    the page. Warm on purpose: indigo over a cool grey reads
+ *            corporate, over cream it reads like a dojo.
+ *
+ * **To re-skin this, you need to change two values**, --brand-primary and
+ * --brand-accent, plus --highlight if you want the call-to-action to follow.
+ * Everything else derives. Run `npm run verify:contrast` afterwards — it is
+ * part of `npm run verify` and it will tell you what you broke.
+ *
+ * **Red and white are not available as brand colours.** They are load-bearing:
+ * --side-red and --side-white are which side of a shiai somebody is on, printed
+ * on every bracket and scoreboard. A red accent somewhere decorative teaches
+ * people that red means "look here" on a screen whose whole job is that red
+ * means aka. Black, indigo and bamboo are the palette; red belongs to the
+ * match. (--destructive and --warn are the standing exceptions, and both are
+ * about danger rather than decoration.)
+ *
+ * Every pairing used below clears WCAG AA. Results worth remembering:
+ *
+ *   - Bamboo needs DARK text. Bamboo on indigo is comfortable; bamboo on white
+ *     is not, so --highlight-foreground is indigo in both themes.
+ *   - Indigo cannot be a foreground in dark mode — it is nearly black. Dark
+ *     mode lifts --primary and flips --primary-foreground to dark.
+ *   - Indigo sits near --dish-3 and --court-a in hue. It is far enough in
+ *     lightness and chroma to read as a different thing, and the brand never
+ *     appears on the same surface as a dish or court chip, but if you retune
+ *     one, look at the other two.
+ *   - **--input is a border, --field is a fill, and they used to be one token.**
+ *     Every control draws `border-input`, and WCAG 1.4.11 wants 3:1 for the
+ *     boundary that tells you a control is there. Shared, the value could not be
+ *     both: it measured 1.35:1 in light and 1.58:1 in dark, so a text box was a
+ *     hint of an outline rather than an outline. Splitting them lets --input go
+ *     to a real 3:1+ while --field keeps the old value, which is all the
+ *     `bg-input/30`-style washes inside components/ui ever wanted it for. Only
+ *     --input is contrast-tested; --border stays quiet on purpose, because a
+ *     card outline is decoration and 1.4.11 does not ask anything of it.
+ *
+ * **--brand-* do not flip with the theme, and that is the whole point of
+ * them.** The program header, the landing hero and the registration funnel are
+ * one committed dark panel carrying the event's own artwork; they are not a
+ * surface that should invert. Written with a theme-aware token they did invert,
+ * because dark mode lifts the brand colour to make it usable as a *foreground*
+ * — so `bg-brand-primary text-white` rendered white on pale indigo, and the
+ * accent "you are here" mark on the nav vanished into the panel behind it.
+ * check-contrast tests these pairs in both themes now; it tested neither
+ * before, which is how six headers stayed unreadable in dark mode.
+ */
+
+@theme inline {
+    /*
+      Two faces. `--font-sans` is Roboto and carries every number, label and
+      table cell; `--font-heading` is Archivo and carries the hero, the band
+      headings and the section labels — see the note in `app/layout.tsx` for
+      why the split exists rather than one face doing both.
+
+      **Point `--font-heading` back at `--font-sans` to undo it.** A deployment
+      that wants one voice changes this line and nothing else; every heading in
+      the app reads the token rather than naming a family.
+    */
+    --font-heading: var(--font-display);
+    --font-sans: var(--font-sans);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-field: var(--field);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+
+    /*
+      Bands and rules — the vocabulary the public pages are built from.
+
+      A page of cards floating on one background is the shape this app had, and
+      it is the shape every other deployment of it has. A page of **full-bleed
+      bands separated by rules** reads as a different site in the same palette,
+      which is the whole reason these exist rather than a second colour scheme.
+
+      Three bands and no more, because a fourth would be decoration:
+
+        plain   the page ground. The default; no class needed.
+        quiet   a clear step off the ground, for an alternating section. It
+                started as a barely-there tint on the argument that the rule
+                should do the separating; on a real page that read as an
+                accident rather than a decision, so it was deepened on
+                2026-09-04. Both muted and body text on it are contrast-tested,
+                which is the constraint that stops it being deepened again
+                until the helper text underneath stops being legible.
+        brand   the committed dark panel, `--brand-primary`. Already fixed in
+                both themes on purpose (see the note at the top), which is what
+                makes it safe to run full-bleed behind a hero.
+
+      `--rule` is not `--border`. That one is deliberately quiet because a card
+      outline is decoration; a rule between two sections is structure, and it
+      has to survive being the only thing separating two bands of nearly the
+      same colour.
+    */
+    --color-band-quiet: var(--band-quiet);
+    --color-band-quiet-foreground: var(--band-quiet-foreground);
+    --color-rule: var(--rule);
+
+    /* Brand tokens — theme-aware, so components never hard-code a hex. */
+    --color-brand-primary: var(--brand-primary);
+    --color-brand-primary-foreground: var(--brand-primary-foreground);
+    --color-brand-accent: var(--brand-accent);
+    --color-brand-accent-foreground: var(--brand-accent-foreground);
+    --color-highlight: var(--highlight);
+    --color-highlight-foreground: var(--highlight-foreground);
+    --color-warn: var(--warn);
+    --color-warn-foreground: var(--warn-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+
+
+    /* Court coding, identical on every surface: schedule, brackets, live. */
+    --color-court-a: var(--court-a);
+    --color-court-b: var(--court-b);
+    --color-court-c: var(--court-c);
+    --color-court-d: var(--court-d);
+    --color-court-e: var(--court-e);
+    --color-court-f: var(--court-f);
+
+    /*
+      Dish coding on the sensei table. Assigned by the option's position on the
+      price list — see `dishClass` in `lib/meals-ui.ts` — never by the food's
+      name, so an organizer changes a colour by reordering the choices in
+      Prices. The label is always printed beside the swatch: this is a second
+      channel for a volunteer scanning a table, never the only one.
+    */
+    --color-dish-1: var(--dish-1);
+    --color-dish-2: var(--dish-2);
+    --color-dish-3: var(--dish-3);
+    --color-dish-4: var(--dish-4);
+    --color-dish-5: var(--dish-5);
+
+    /*
+      Aka and shiro. Which competitor is which is a fact about the match, not a
+      status, so it does not borrow `--destructive` the way the old bout row
+      did — a red that means "danger" beside a white that means "muted" says
+      the wrong thing about two people who are simply on opposite sides.
+      `--side-white` is drawn as a fill with a border and never as text; it is
+      white in both themes because the ribbon is white in both halls.
+    */
+    --color-side-red: var(--side-red);
+    --color-side-white: var(--side-white);
+
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    /*
+     * Which way the page is lit, for the controls this stylesheet does not
+     * draw: `<select>` popups, date and time pickers, scrollbars. Without it
+     * the browser assumes light and paints a white popup under dark-mode
+     * text.
+     */
+    color-scheme: light;
+
+    --background: oklch(0.9907 0.0054 95.1);
+    --foreground: oklch(0.2322 0.012 268);
+
+    /* Cards lift off the cream page rather than blending into it. */
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2322 0.012 268);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.2322 0.012 268);
+
+    --primary: oklch(0.305 0.095 268);
+    --primary-foreground: oklch(0.9907 0.0054 95.1);
+
+    --secondary: oklch(0.951 0.014 268);
+    --secondary-foreground: oklch(0.305 0.095 268);
+
+    --muted: oklch(0.962 0.009 268);
+    --muted-foreground: oklch(0.474 0.021 268);
+
+    --accent: oklch(0.928 0.023 268);
+    --accent-foreground: oklch(0.305 0.095 268);
+
+    --destructive: oklch(0.505 0.19 27.3);
+    --border: oklch(0.898 0.013 268);
+    --input: oklch(0.64 0.013 268);
+    --field: oklch(0.898 0.013 268);
+    --ring: oklch(0.5095 0.0584 268);
+
+    --highlight: oklch(0.819 0.084 87.4);
+    --highlight-foreground: oklch(0.305 0.095 268.2);
+
+    /*
+      One step off the cream, keeping its warmth — a quiet band that drifted
+      neutral would read as a grey box someone forgot to style rather than as a
+      deliberate change of section.
+    */
+    --band-quiet: oklch(0.9445 0.0098 95.1);
+    --band-quiet-foreground: oklch(0.2322 0.012 268);
+    /* Stronger than --border, which stays quiet for card outlines. */
+    --rule: oklch(0.848 0.014 268);
+
+    /* The committed dark panel. Fixed in both themes — see the note above. */
+    --brand-primary: oklch(0.305 0.095 268.2);
+    --brand-primary-foreground: oklch(1 0 0);
+    --brand-accent: oklch(0.819 0.084 87.4);
+    --brand-accent-foreground: oklch(0.305 0.095 268.2);
+
+    --warn: oklch(0.5 0.12 70);
+    --warn-foreground: oklch(0.99 0.005 95);
+    --success: oklch(0.46 0.11 150);
+    --success-foreground: oklch(0.99 0.005 95);
+
+    /*
+      Six hues, spread as evenly around the wheel as four existing ones allow:
+      250 · 165 · 70 · 305 · 25 · 200. E and F are the added pair. Nobody
+      navigates a hall by hue alone — every surface prints the letter too — but
+      two courts that read as the same colour across a gym is a competitor at
+      the wrong shiaijo.
+    */
+    --court-a: oklch(0.5 0.16 250);
+    --court-b: oklch(0.52 0.13 165);
+    --court-c: oklch(0.55 0.14 70);
+    --court-d: oklch(0.5 0.16 305);
+    --court-e: oklch(0.51 0.17 25);
+    --court-f: oklch(0.52 0.12 200);
+
+    /*
+      Five hues for meal choices, deliberately *not* the court set: a screen
+      that shows a court chip and a dish chip in the same blue teaches a
+      volunteer that the two mean something to each other. Spread 30 · 150 ·
+      265 · 95 · 330, which keeps the pair that appears together most often —
+      chicken and beef, positions 1 and 2 — furthest apart.
+    */
+    --dish-1: oklch(0.5 0.16 30);
+    --dish-2: oklch(0.47 0.12 150);
+    --dish-3: oklch(0.49 0.15 265);
+    --dish-4: oklch(0.51 0.13 95);
+    --dish-5: oklch(0.5 0.16 330);
+
+    --side-red: oklch(0.52 0.19 27);
+    --side-white: oklch(1 0 0);
+
+    --chart-1: oklch(0.305 0.095 268);
+    --chart-2: oklch(0.5095 0.0584 268);
+    --chart-3: oklch(0.7737 0.048 268);
+    --chart-4: oklch(0.82 0.085 88);
+    --chart-5: oklch(0.86 0.07 92);
+
+    /*
+      Square. Every other radius in the app derives from this one, so this line
+      is the whole corner treatment.
+
+      It was `0.625rem`, which is the shadcn default and therefore the corner
+      radius of a very large number of websites — including, exactly, the one
+      this deployment was becoming indistinguishable from. Square is not better
+      than round; it is *different*, and being different is the requirement.
+
+      **`rounded-full` is unaffected and is meant to be.** Avatars, switches and
+      status dots are round because a circle means something there — a pill that
+      squared off would read as a badge, and a switch as a checkbox.
+    */
+    --radius: 0rem;
+
+    --sidebar: oklch(0.305 0.095 268);
+    --sidebar-foreground: oklch(0.93 0.015 268);
+    --sidebar-primary: oklch(0.82 0.085 88);
+    --sidebar-primary-foreground: oklch(0.305 0.095 268);
+    --sidebar-accent: oklch(0.345 0.062 268);
+    --sidebar-accent-foreground: oklch(0.99 0.005 95);
+    --sidebar-border: oklch(1 0 0 / 14%);
+    --sidebar-ring: oklch(0.82 0.085 88);
+}
+
+.dark {
+    color-scheme: dark;
+
+    --background: oklch(0.172 0.014 268);
+    --foreground: oklch(0.948 0.008 100);
+
+    --card: oklch(0.221 0.017 268);
+    --card-foreground: oklch(0.948 0.008 100);
+    --popover: oklch(0.221 0.017 268);
+    --popover-foreground: oklch(0.948 0.008 100);
+
+    /* Lifted, not the deep indigo — that is invisible on this background. */
+    --primary: oklch(0.762 0.082 268);
+    --primary-foreground: oklch(0.18 0.02 268);
+
+    --secondary: oklch(0.283 0.018 268);
+    --secondary-foreground: oklch(0.948 0.008 100);
+
+    --muted: oklch(0.283 0.018 268);
+    --muted-foreground: oklch(0.727 0.016 268);
+
+    --accent: oklch(0.315 0.024 268);
+    --accent-foreground: oklch(0.948 0.008 100);
+
+    --destructive: oklch(0.68 0.185 24);
+    --border: oklch(1 0 0 / 12%);
+    --input: oklch(0.52 0.02 268);
+    --field: oklch(1 0 0 / 16%);
+    --ring: oklch(0.652 0.07 268);
+
+    --highlight: oklch(0.819 0.084 87.4);
+    --highlight-foreground: oklch(0.305 0.095 268.2);
+
+    /* Lighter than the ground here, where light mode's is darker than it. */
+    --band-quiet: oklch(0.236 0.019 268);
+    --band-quiet-foreground: oklch(0.948 0.008 100);
+    /* Opaque rather than the 12% white --border uses: a rule between two dark
+       bands has almost no lightness difference to lean on. */
+    --rule: oklch(0.335 0.02 268);
+
+    --warn: oklch(0.78 0.13 75);
+    --warn-foreground: oklch(0.2 0.03 268);
+    --success: oklch(0.75 0.12 152);
+    --success-foreground: oklch(0.2 0.03 268);
+
+    --court-a: oklch(0.72 0.14 250);
+    --court-b: oklch(0.75 0.12 165);
+    --court-c: oklch(0.79 0.13 75);
+    --court-d: oklch(0.73 0.14 305);
+    --court-e: oklch(0.73 0.15 25);
+    --court-f: oklch(0.76 0.11 200);
+
+    --dish-1: oklch(0.75 0.14 30);
+    --dish-2: oklch(0.78 0.12 150);
+    --dish-3: oklch(0.75 0.13 265);
+    --dish-4: oklch(0.8 0.13 95);
+    --dish-5: oklch(0.76 0.14 330);
+
+    --side-red: oklch(0.72 0.16 27);
+    --side-white: oklch(1 0 0);
+
+    --chart-1: oklch(0.762 0.082 268);
+    --chart-2: oklch(0.7737 0.048 268);
+    --chart-3: oklch(0.86 0.07 92);
+    --chart-4: oklch(0.82 0.085 88);
+    --chart-5: oklch(0.62 0.06 268);
+
+    --sidebar: oklch(0.208 0.019 268);
+    --sidebar-foreground: oklch(0.93 0.012 268);
+    --sidebar-primary: oklch(0.82 0.085 88);
+    --sidebar-primary-foreground: oklch(0.2 0.03 268);
+    --sidebar-accent: oklch(0.295 0.024 268);
+    --sidebar-accent-foreground: oklch(0.96 0.008 100);
+    --sidebar-border: oklch(1 0 0 / 12%);
+    --sidebar-ring: oklch(0.82 0.085 88);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/*
+ * The baseline for printing *any* page: Letter with a half-inch margin, and
+ * light colours forced on — a cream background wastes toner and a dark theme
+ * would print as a slab.
+ *
+ * Deliberately no classes here. The vocabulary the print sheets are built
+ * from — `no-print`, `print-sheet`, `print-keep` — lives in
+ * `src/app/print/layout.tsx`, next to the pages that use it. This file used to
+ * carry a second, entirely unreferenced set (`print-hide`, `print-break-before`,
+ * `print-break-avoid`) which did the same three jobs under different names; two
+ * vocabularies for one job is how a sheet ends up half-styled by each. If a new
+ * print rule is needed, add it there rather than starting a third set.
+ */
+@media print {
+  @page {
+    size: letter;
+    margin: 0.5in;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
+
+/**
+ * The match modal on `/brackets/[divisionId]`.
+ *
+ * `:target`, so it opens with **no JavaScript at all**. Every public page under
+ * `(program)` is a server component read in a hall on venue wifi, and a modal
+ * that needed a bundle to open would be a modal that sometimes did not. It also
+ * makes each match a real address: `/brackets/mens-kyu#match-<id>` is something
+ * a competitor can send to a clubmate, and the back button closes it.
+ *
+ * Two rules and nothing else. The panel is `fixed`, so a browser jumping to the
+ * target has nothing to scroll, and it is hidden rather than transparent so it
+ * cannot swallow taps meant for the sheet underneath.
+ *
+ * Deliberately here rather than as a Tailwind `target:` variant: the whole
+ * behaviour is two selectors that belong together, and reading them as one
+ * block is what makes it obvious that closing is just a link to no target.
+ */
+.match-modal {
+  display: none;
+}
+.match-modal:target {
+  display: flex;
+}

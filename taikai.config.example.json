@@ -1,0 +1,400 @@
+{
+  "$schema": "https://github.com/die-no-daijoubu/kendotaikaimaster",
+  "year": "2026",
+  "event": {
+    "name": "Taikai",
+    "longName": "Taikai Kendo Seminar & Tournament",
+    "organiser": "Taikai Kendo Federation",
+    "contactEmail": "organiser@example.org",
+    "siteUrl": "https://example.org",
+    "timeZone": "America/New_York",
+    "tournamentNumber": 15,
+    "seminarNumber": 15
+  },
+  "brand": {
+    "primary": "#1b2a5e",
+    "accent": "#dbc184"
+  },
+  "venues": [
+    {
+      "id": "hall-a",
+      "name": "Riverside Sports Hall",
+      "address": "100 Example Road, Springfield"
+    },
+    {
+      "id": "hall-b",
+      "name": "Northgate Community Gym",
+      "address": "42 Sample Street, Springfield"
+    }
+  ],
+  "days": [
+    {
+      "id": "fri",
+      "label": "Friday — Welcome Seminar & Jigeiko",
+      "date": "2026-04-17",
+      "kind": "seminar",
+      "venueId": "hall-a",
+      "doorsOpen": "18:30",
+      "startsAt": "18:45",
+      "endsAt": "20:45"
+    },
+    {
+      "id": "sat",
+      "label": "Saturday — Kendo Seminar & Godogeiko",
+      "date": "2026-04-18",
+      "kind": "seminar",
+      "venueId": "hall-b",
+      "doorsOpen": "08:00",
+      "startsAt": "09:00",
+      "endsAt": "16:00"
+    },
+    {
+      "id": "sun",
+      "label": "Sunday — Kendo Tournament",
+      "date": "2026-04-19",
+      "kind": "tournament",
+      "venueId": "hall-b",
+      "doorsOpen": "07:30",
+      "startsAt": "08:30",
+      "endsAt": "18:00"
+    }
+  ],
+  "ageCutoffDate": "2026-04-05",
+  "courts": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "hostDojoIds": [
+    "STK",
+    "CDK",
+    "EVU"
+  ],
+  "registrationWindows": [
+    {
+      "id": "regular",
+      "label": "Regular registration",
+      "opensAt": "2026-02-03",
+      "closesAt": "2026-04-04",
+      "lateFeePerEvent": 0,
+      "mealsEnabled": true,
+      "allowedDayIds": [
+        "fri",
+        "sat",
+        "sun"
+      ]
+    },
+    {
+      "id": "late",
+      "label": "Late registration",
+      "opensAt": "2026-04-05",
+      "closesAt": "2026-04-16",
+      "lateFeePerEvent": 1000,
+      "mealsEnabled": false,
+      "allowedDayIds": [
+        "fri",
+        "sat",
+        "sun"
+      ]
+    },
+    {
+      "id": "day-of",
+      "label": "At the door",
+      "opensAt": "2026-04-17",
+      "closesAt": "2026-04-19",
+      "lateFeePerEvent": 1000,
+      "mealsEnabled": false,
+      "allowedDayIds": [
+        "fri",
+        "sat"
+      ]
+    }
+  ],
+  "feeWaiver": {
+    "enabled": true,
+    "includesMeals": true,
+    "minRankValue": 7,
+    "note": "7 Dan and above are guests of the tournament — entry and meals. 6 Dan pays, shogo title or not."
+  },
+  "prices": [
+    {
+      "id": "seminar-and-tournament",
+      "label": "Seminar and tournament",
+      "kind": "bundle",
+      "amountCents": 14000,
+      "youthAmountCents": 11500,
+      "youthMaxAge": 15,
+      "dayIds": [
+        "sat",
+        "sun"
+      ],
+      "active": true,
+      "order": 10
+    },
+    {
+      "id": "day-fri",
+      "label": "Friday seminar and joint practice",
+      "kind": "event-day",
+      "amountCents": 4000,
+      "dayIds": [
+        "fri"
+      ],
+      "active": true,
+      "order": 20
+    },
+    {
+      "id": "day-sat",
+      "label": "Saturday seminar and joint practice",
+      "kind": "event-day",
+      "amountCents": 7500,
+      "dayIds": [
+        "sat"
+      ],
+      "active": true,
+      "order": 30
+    },
+    {
+      "id": "day-sat-half",
+      "label": "Saturday seminar — afternoon only",
+      "kind": "event-day",
+      "amountCents": 4500,
+      "dayIds": [
+        "sat"
+      ],
+      "active": true,
+      "order": 35
+    },
+    {
+      "id": "day-sun",
+      "label": "Sunday tournament",
+      "kind": "event-day",
+      "amountCents": 8500,
+      "youthAmountCents": 6000,
+      "youthMaxAge": 15,
+      "dayIds": [
+        "sun"
+      ],
+      "active": true,
+      "order": 40
+    },
+    {
+      "id": "meal-fri-dinner",
+      "label": "Friday dinner",
+      "kind": "meal",
+      "amountCents": 5000,
+      "dayIds": [
+        "fri"
+      ],
+      "active": true,
+      "order": 50
+    },
+    {
+      "id": "meal-sat-lunch",
+      "label": "Saturday lunch",
+      "kind": "meal",
+      "amountCents": 2000,
+      "dayIds": [
+        "sat"
+      ],
+      "options": [
+        {
+          "id": "grilled-chicken",
+          "label": "Grilled chicken",
+          "surchargeCents": 0
+        },
+        {
+          "id": "grilled-beef",
+          "label": "Grilled beef",
+          "surchargeCents": 0
+        }
+      ],
+      "active": true,
+      "order": 60
+    },
+    {
+      "id": "meal-sat-dinner",
+      "label": "Saturday dinner",
+      "kind": "meal",
+      "amountCents": 5000,
+      "dayIds": [
+        "sat"
+      ],
+      "active": true,
+      "order": 70
+    },
+    {
+      "id": "meal-sun-lunch",
+      "label": "Sunday lunch",
+      "kind": "meal",
+      "amountCents": 2000,
+      "dayIds": [
+        "sun"
+      ],
+      "options": [
+        {
+          "id": "chicken",
+          "label": "Chicken",
+          "surchargeCents": 0
+        },
+        {
+          "id": "beef",
+          "label": "Beef",
+          "surchargeCents": 0
+        },
+        {
+          "id": "salmon",
+          "label": "Salmon",
+          "surchargeCents": 0
+        }
+      ],
+      "active": true,
+      "order": 80
+    }
+  ],
+  "dojos": [
+    {
+      "abbrev": "AKC",
+      "name": "Alderbrook Kendo Club"
+    },
+    {
+      "abbrev": "ASH",
+      "name": "Ashgrove Kendo Club"
+    },
+    {
+      "abbrev": "BAY",
+      "name": "Bayside Kenyukai"
+    },
+    {
+      "abbrev": "BRC",
+      "name": "Birchwood Kendo Dojo"
+    },
+    {
+      "abbrev": "CDK",
+      "name": "Cedar Hill Kendo Association",
+      "host": true,
+      "note": "Co-organizer."
+    },
+    {
+      "abbrev": "CLK",
+      "name": "Clearwater Kendo Dojo"
+    },
+    {
+      "abbrev": "CVW",
+      "name": "Cliffview Kenyukai"
+    },
+    {
+      "abbrev": "DNM",
+      "name": "Dunmore Kendo Association"
+    },
+    {
+      "abbrev": "ELM",
+      "name": "Elmhurst Kendo Club"
+    },
+    {
+      "abbrev": "EVU",
+      "name": "Evanwood University Kendo Club",
+      "host": true,
+      "note": "Affiliated university club. Program headings use EVUK; brackets use EVU."
+    },
+    {
+      "abbrev": "FRK",
+      "name": "Fairmont Kendo Kyokai"
+    },
+    {
+      "abbrev": "FXG",
+      "name": "Foxglove Kendo Kai"
+    },
+    {
+      "abbrev": "GLK",
+      "name": "Glenlake Kendo & Iaido"
+    },
+    {
+      "abbrev": "GRV",
+      "name": "Grovemont Kendo Dojo"
+    },
+    {
+      "abbrev": "HAR",
+      "name": "Harborview Kendo Club"
+    },
+    {
+      "abbrev": "HGF",
+      "name": "Highfield Kendo Club"
+    },
+    {
+      "abbrev": "IRO",
+      "name": "Ironwood Kendo Dojo",
+      "note": "Entered a previous year but did not compete — an example of the note field, which shows only to organizers."
+    },
+    {
+      "abbrev": "KGK",
+      "name": "Kingsgate Kendo Club"
+    },
+    {
+      "abbrev": "LKS",
+      "name": "Lakeshore Kendo Alliance"
+    },
+    {
+      "abbrev": "LNW",
+      "name": "Lynnwood Kendo Dojo"
+    },
+    {
+      "abbrev": "MPL",
+      "name": "Maple Ridge Kendo Kai"
+    },
+    {
+      "abbrev": "MRD",
+      "name": "Meadowridge Kendo Kai"
+    },
+    {
+      "abbrev": "NGT",
+      "name": "Northgate Kendo Club"
+    },
+    {
+      "abbrev": "OKD",
+      "name": "Oakdale Kendo Dojo"
+    },
+    {
+      "abbrev": "ORC",
+      "name": "Orchard Hill Kendo Club"
+    },
+    {
+      "abbrev": "PIN",
+      "name": "Pinehurst Kenyukai"
+    },
+    {
+      "abbrev": "QYB",
+      "name": "Quarrybank Kendo Association"
+    },
+    {
+      "abbrev": "RVS",
+      "name": "Riverstone Kendo Club"
+    },
+    {
+      "abbrev": "STK",
+      "name": "Stonebridge Kendo Association",
+      "host": true,
+      "note": "Host club."
+    },
+    {
+      "abbrev": "SUM",
+      "name": "Summit Kendo Dojo"
+    },
+    {
+      "abbrev": "THB",
+      "name": "Thornbury Kendo Club"
+    },
+    {
+      "abbrev": "VLE",
+      "name": "Valeside Kenyukai"
+    },
+    {
+      "abbrev": "WLB",
+      "name": "Willowbrook University Kendo Club"
+    },
+    {
+      "abbrev": "WND",
+      "name": "Windermere Kendo Kai"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# What never needs uploading to a build.
+#
+# `.env*.local` holds the service-account key used for local development.
+# Production authenticates with application default credentials — see
+# lib/firebase/admin.ts — so the key has no job in a build and every reason
+# not to be in one.
+#
+# Firebase App Hosting honours ignore rules when it zips the source, which is
+# also why apphosting.yaml must NOT be ignored anywhere — see docs/TRAPS.md.
+.git
+.github
+node_modules
+.next
+scratchpad
+*.log
+QA_*.md
+.env*.local
+deploy-record.json

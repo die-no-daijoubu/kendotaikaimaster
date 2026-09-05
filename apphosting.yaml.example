@@ -1,0 +1,230 @@
+# Copy to apphosting.yaml and fill in. Every `value:` below is blank on purpose:
+# they are your project's, not anyone else's.
+#
+# Values here are ones the browser receives anyway (Firebase web config, the
+# PayPal *client* id). Anything genuinely secret is referenced by NAME from
+# Secret Manager and never appears in the repository - see scripts/push-secrets.mjs.
+#
+# Firebase App Hosting configuration.
+#
+# Backend:  <your-backend>  ·  region us-east4  ·  project <your-project-id>
+#
+# us-east4 (Northern Virginia) rather than the us-central1 default, because
+# Firestore lives in us-east1 (South Carolina). Every server-rendered page
+# makes several sequential Firestore reads, so the ~10ms hop from Virginia
+# beats the ~28ms from Iowa on each one. App Hosting is not offered in
+# us-east1 itself.
+#
+# This file is committed. Values here are ones the browser receives anyway.
+# Anything genuinely secret is referenced by name from Secret Manager and
+# never appears in the repository — see scripts/push-secrets.mjs.
+
+runConfig:
+  # Scale to zero between the seminar and the tournament. This app is idle for
+  # eleven months and then busy for one weekend.
+  minInstances: 0
+  maxInstances: 10
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  # ── Firebase web config ───────────────────────────────────────────────────
+  # Public by design: these ship to every visitor in the client bundle.
+  # Needed at BUILD as well as RUNTIME because Next inlines NEXT_PUBLIC_* at
+  # build time.
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  # Always <projectId>.firebaseapp.com, even once the app lives on
+  # your-domain.example. Changing it breaks the OAuth handshake.
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  # ── Server-side Firebase ──────────────────────────────────────────────────
+  # No client email and no private key: on App Hosting the container already
+  # runs as a service account, so lib/firebase/admin.ts uses application
+  # default credentials. There is no key material to leak or rotate. Only the
+  # project id is needed, because ADC does not imply it the way a key file does.
+  - variable: FIREBASE_PROJECT_ID
+    value: ""
+    availability: [RUNTIME]
+
+  # ── Tournament ────────────────────────────────────────────────────────────
+  - variable: NEXT_PUBLIC_TOURNAMENT_YEAR
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  # ── App origin ────────────────────────────────────────────────────────────
+  # Where links that leave the app come back to: the emailed sign-in link and
+  # PayPal's return and cancel URLs.
+  #
+  # Pinned here rather than read from the request's Host header, which the
+  # caller controls — a request carrying a forged Host would otherwise produce
+  # a sign-in link pointing at the forger's domain, mailed to whichever address
+  # they named.
+  #
+  # **Point this at your own domain once it serves this backend.** Check both
+  # preconditions rather than assuming them: the domain serves this backend
+  # (200, `cache-tag:
+  # <sender-id>:<backend>`), and `your-domain.example` is on the Auth
+  # authorized-domains list — without which every emailed sign-in link is
+  # refused with `auth/unauthorized-domain`.
+  #
+  # The `.hosted.app` origin stays authorized and keeps working; it is simply no
+  # longer what anybody is *sent*. A link already in somebody's inbox pointing at
+  # it still resolves.
+  #
+  # `www.your-domain.example` is authorized in Auth but **does not resolve** — no
+  # DNS, no domain attached. Never put it here, and it is worth attaching or
+  # dropping so a rep who types the www form is not met with nothing.
+  - variable: APP_BASE_URL
+    value: ""
+    availability: [RUNTIME]
+
+  # ── Email ─────────────────────────────────────────────────────────────────
+  # Sending will not work until your-domain.example is registered and verified
+  # with Resend (SPF/DKIM). Until then sends fail and are logged to mailLog.
+  - variable: MAIL_FROM
+    value: ""
+    availability: [RUNTIME]
+
+  - variable: MAIL_REPLY_TO
+    value: ""
+    availability: [RUNTIME]
+
+  - variable: ADMIN_EMAIL
+    value: ""
+    availability: [RUNTIME]
+
+  - variable: RESEND_API_KEY
+    secret: RESEND_API_KEY
+    availability: [RUNTIME]
+
+  # An IANA time zone name. Every printed time on the schedule is rendered in
+  # it, so set it if your event is not US Eastern.
+  - variable: NEXT_PUBLIC_TIME_ZONE
+    value: "America/New_York"
+    availability: [BUILD, RUNTIME]
+
+  # ── Address lookup ────────────────────────────────────────────────────────
+  # Optional. With it, address fields use Google Places; without it they fall
+  # back to the US Census geocoder and OpenStreetMap, which cost nothing and
+  # need no key. RUNTIME only — it must never reach a browser.
+  - variable: GOOGLE_MAPS_API_KEY
+    secret: GOOGLE_MAPS_API_KEY
+    availability: [RUNTIME]
+
+  # ── PayPal ────────────────────────────────────────────────────────────────
+  # Once these hold a live client id and secret, real money moves through them.
+  #
+  # Check the pair against both PayPal hosts before switching: sandbox rejects
+  # a live credential with `invalid_client` and live returns a token, which is
+  # the only way to tell the two apart — they are the same shape and the same
+  # length, and a secret pasted from the wrong side of the dashboard toggle
+  # looks completely correct in this file.
+  #
+  # `mayTakePayment` in lib/rehearsal.ts is what refuses a real-year cart while
+  # this says "sandbox", so flipping it back is a safe way to close payments.
+  - variable: PAYPAL_ENV
+    value: ""
+    availability: [RUNTIME]
+
+  # The client id is not a secret — it is rendered into the PayPal buttons.
+  - variable: PAYPAL_CLIENT_ID
+    value: ""
+    availability: [RUNTIME]
+
+  - variable: NEXT_PUBLIC_PAYPAL_CLIENT_ID
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  # An identifier used to verify webhook signatures, not a credential.
+  # Verify it with `npm run paypal:check`. The easy mistake is taking the id of
+  # a different app entirely ("NVP SOAP Webhooks", legacy, nothing to do with
+  # this one); that id comes back 404 INVALID_RESOURCE_ID to these credentials
+  # — which is what every genuine payment notification would hit, since this id
+  # is what verifies the signature. The failure is silent until real money
+  # moves: the payment succeeds and the registration never confirms.
+  - variable: PAYPAL_WEBHOOK_ID
+    value: ""
+    availability: [RUNTIME]
+
+  - variable: PAYPAL_CLIENT_SECRET
+    secret: PAYPAL_CLIENT_SECRET
+    availability: [RUNTIME]
+
+  # ── PayPal, sandbox side ──────────────────────────────────────────────────
+  # A rehearsal cart always reaches the sandbox, whatever PAYPAL_ENV says, so
+  # that testing registration stays possible once the app is switched to live.
+  # `paypalEnvForYear` decides that from the cart's year, server-side.
+  #
+  # These are DELIBERATELY SEPARATE from the four above and must NOT be
+  # repointed when the app goes live — that is the whole point of them. Until
+  # they are set, a rehearsal on a live deployment gets "PayPal is not
+  # configured" on the checkout page, which is the right failure: a rehearsal
+  # that cannot take fake money is an inconvenience, one that takes real money
+  # is not.
+  #
+  # **Needed once PAYPAL_ENV is "live"**, because then the ordinary variables
+  # above are the live ones and nothing is left pointing at the sandbox. Until
+  # the four below are filled in, a rehearsal cart gets
+  # "Payment is not switched on yet" on the checkout page — safe, and useless
+  # for rehearsing. Filling them in restores the rehearsal year's ability to
+  # take fake money without touching anything a real registrant reaches.
+  #
+  # Verify the pair with `npm run paypal:check`: it should authenticate against
+  # sandbox, be refused by live, and resolve the webhook to
+  # /api/payments/webhook/sandbox carrying PAYMENT.CAPTURE.COMPLETED.
+  #
+  # NEXT_PUBLIC_PAYPAL_SANDBOX_CLIENT_ID needs BUILD as well as RUNTIME for the
+  # same reason its sibling does: PayPal's JS SDK picks its environment from the
+  # client id alone, and that value is inlined into the bundle.
+  - variable: NEXT_PUBLIC_PAYPAL_SANDBOX_CLIENT_ID
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  - variable: PAYPAL_SANDBOX_CLIENT_ID
+    value: ""
+    availability: [RUNTIME]
+
+  # A second subscription, pointed at /api/payments/webhook/sandbox. Separate
+  # from the live one so a rehearsal capture never lands on the live handler.
+  - variable: PAYPAL_SANDBOX_WEBHOOK_ID
+    value: ""
+    availability: [RUNTIME]
+
+  - variable: PAYPAL_SANDBOX_CLIENT_SECRET
+    secret: PAYPAL_SANDBOX_CLIENT_SECRET
+    availability: [RUNTIME]
+
+  # ── Access control ────────────────────────────────────────────────────────
+  # Signs the dojo roster-portal cookies. Rotating invalidates every
+  # outstanding dojo link, which is the intended revocation mechanism.
+  - variable: DOJO_TOKEN_SECRET
+    secret: DOJO_TOKEN_SECRET
+    availability: [RUNTIME]
+
+  # Bootstrap only: creates users/{email} on a first sign-in when no document
+  # exists. Once it does, Firestore is authoritative and this has no effect.
+  - variable: ALLOWED_EMAILS
+    secret: ALLOWED_EMAILS
+    availability: [RUNTIME]
