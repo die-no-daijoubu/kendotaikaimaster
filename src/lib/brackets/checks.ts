@@ -7,7 +7,7 @@
  */
 
 
-import { RANK_VALUE, type Bracket, type BracketEntrant, type CourtId, type MatchSide, type MatchStage } from "@/types";
+import { RANK_VALUE, type Bracket, type BracketEntrant, type CourtId, type MatchSide, type MatchStage, type RoundRobinGroup } from "@/types";
 
 
 import { dojosOf, type DrawMatch } from "./seeding";
@@ -24,6 +24,59 @@ export interface DojoCollision {
   redLabel: string;
   whiteLabel: string;
   dojo: string;
+}
+
+/** Two people from one club drawn into the same pool. */
+export interface PoolCollision {
+  label: string;
+  dojo: string;
+  /** Everybody from that club in that pool, in draw order. */
+  entrantLabels: string[];
+}
+
+/**
+ * Clubmates sharing a pool.
+ *
+ * **A different question from `dojoCollisions`, and the reason both exist.**
+ * Once two clubmates are in the same pool they *will* fight — everybody meets
+ * everybody, and no arrangement of the pool avoids it. So the match is not the
+ * mistake and reporting it is the noise `dojoCollisions` deliberately filters
+ * out. What was avoidable is the assignment: which pool somebody was put in.
+ * That is what this reports, and it is the thing an organizer building pools by
+ * hand spends the afternoon on.
+ *
+ * Reported, never prevented — same as everywhere else. `spreadDojosAcrossSplits`
+ * has already tried, and a division where one club has more entrants than there
+ * are pools has no arrangement without a shared pool. The organizer is the one
+ * who knows whether this particular pair is a problem.
+ *
+ * Silent for a single group, where there is no other pool to have used.
+ */
+export function poolCollisions(
+  entrants: BracketEntrant[],
+  groups: RoundRobinGroup[] | undefined
+): PoolCollision[] {
+  if (!groups || groups.length < 2) return [];
+  const byId = new Map(entrants.map((e) => [e.id, e]));
+
+  const found: PoolCollision[] = [];
+  for (const group of groups) {
+    /** Club → everybody in this pool who counts as belonging to it. */
+    const members = new Map<string, string[]>();
+    for (const id of group.entrantIds) {
+      const entrant = byId.get(id);
+      if (!entrant) continue;
+      for (const dojo of dojosOf(entrant.dojoAbbrev)) {
+        members.set(dojo, [...(members.get(dojo) ?? []), entrant.label]);
+      }
+    }
+    for (const [dojo, entrantLabels] of members) {
+      if (entrantLabels.length < 2) continue;
+      found.push({ label: group.label, dojo, entrantLabels });
+    }
+  }
+
+  return found.sort((a, b) => a.label.localeCompare(b.label) || a.dojo.localeCompare(b.dojo));
 }
 
 /**

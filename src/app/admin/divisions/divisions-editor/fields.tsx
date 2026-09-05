@@ -380,6 +380,15 @@ function defaultFormat(type: BracketFormat["type"], court: CourtId): BracketForm
         seedCount: 4,
         finalStage: "inline",
       };
+    case "seeded-pools":
+      return {
+        type: "seeded-pools",
+        court,
+        poolSize: 3,
+        advancePerPool: 2,
+        finalStage: "inline",
+        thirdPlace: false,
+      };
     case "double-elim":
       return { type: "double-elim", court, finalStage: "inline", thirdPlace: false };
   }
@@ -491,6 +500,67 @@ export function Format({ draft }: { draft: DivisionDraft }) {
               options={[2, 4, 8].map((n) => ({ value: String(n), label: String(n) }))}
               onChange={(value) => setFormat({ ...format, seedCount: Number(value) })}
             />
+          </div>
+        )}
+
+        {format.type === "seeded-pools" && (
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Choice
+                label="Pool size"
+                value={String(format.poolSize)}
+                options={[3, 4].map((n) => ({ value: String(n), label: String(n) }))}
+                onChange={(value) =>
+                  setFormat({ ...format, poolSize: Number(value) as 3 | 4 })
+                }
+              />
+              <Choice
+                label="Advance per pool"
+                value={String(format.advancePerPool)}
+                options={[
+                  { value: "1", label: "1 — pool winners only" },
+                  { value: "2", label: "2 — winner and runner-up" },
+                ]}
+                onChange={(value) =>
+                  setFormat({ ...format, advancePerPool: Number(value) as 1 | 2 })
+                }
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              A target, not a guarantee: the pool count is worked out from the entry list, so a
+              remainder widens a pool to {format.poolSize + 1} rather than opening one with nobody
+              to fight.
+            </p>
+            <label className="flex items-center gap-2 text-sm">
+              <Switch
+                checked={format.thirdPlace}
+                onCheckedChange={(thirdPlace) => setFormat({ ...format, thirdPlace })}
+              />
+              <span>Play off for third</span>
+            </label>
+          </div>
+        )}
+
+        {format.type === "double-elim" && (
+          <div className="space-y-3">
+            {/*
+              The control says "Double elimination" because that is what people
+              call it. This is where the difference gets said, because somebody
+              picking it expecting a textbook losers' bracket would get a
+              shorter tournament than they planned for.
+            */}
+            <p className="text-xs text-muted-foreground">
+              Everybody fights once, then the winners are crossed against the losers and it becomes
+              an ordinary knockout. Not a full losers&apos; bracket — a second loss is not what puts
+              you out, and nobody travels to fight once.
+            </p>
+            <label className="flex items-center gap-2 text-sm">
+              <Switch
+                checked={format.thirdPlace}
+                onCheckedChange={(thirdPlace) => setFormat({ ...format, thirdPlace })}
+              />
+              <span>Play off for third</span>
+            </label>
           </div>
         )}
 

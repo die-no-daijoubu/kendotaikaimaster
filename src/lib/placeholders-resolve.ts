@@ -83,8 +83,18 @@ function resolveRef(
     return id ? byId.get(id) : undefined;
   }
 
-  // "A1", "B2" — a placing in a round-robin group.
-  const groupPlace = /^([A-D])(\d)$/.exec(sourceRef);
+  /*
+   * "A1", "B2" — a placing in a round-robin group or a pool.
+   *
+   * **Any letter, not A–D.** The range used to stop at D because a round-robin
+   * runs at most four groups, which quietly made this pattern a second copy of
+   * that limit. Pools of three run up to sixteen, so "E1" matched nothing and
+   * resolved to no name — the slot stayed blank on the sheet with nothing
+   * anywhere saying why. The group list is the only thing that knows which
+   * labels exist, so let it be asked: a label with no group behind it falls
+   * through on the next line, which is what an unknown reference should do.
+   */
+  const groupPlace = /^([A-Z])(\d)$/.exec(sourceRef);
   if (groupPlace) {
     const group = bracket.groups?.find((g) => g.label === groupPlace[1]);
     if (!group) return undefined;

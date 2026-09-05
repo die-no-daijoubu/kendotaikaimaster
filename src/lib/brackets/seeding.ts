@@ -457,7 +457,7 @@ function withSides(pairs: [string, string][], ids: string[]): [string, string][]
 // Building matches
 // ─────────────────────────────────────────────────────────────────────────────
 
-const BYE: MatchSide = { kind: "bye", label: "Bye" };
+export const BYE: MatchSide = { kind: "bye", label: "Bye" };
 export const TBD = (sourceRef: string): MatchSide => ({ kind: "tbd", label: "—", sourceRef });
 
 export function sideFor(entrant: BracketEntrant): MatchSide {
@@ -624,7 +624,7 @@ export function eliminationTree(
   });
 
   /** Line — the side that starts there. */
-  let frontier: { side: MatchSide; ref: string }[] = Array.from(
+  const frontier: TreeSeat[] = Array.from(
     { length: size },
     (_, line) => {
       const entrant = entrantAtLine.get(line);
@@ -634,18 +634,48 @@ export function eliminationTree(
     }
   );
 
-  let round = 0;
-  const totalRounds = Math.log2(size);
+  return foldTree(frontier, court, slotPrefix, extraRounds, splitLabel);
+}
 
-  while (frontier.length > 1) {
+/** One line of a half-built tree: what stands on it, and how to refer to it. */
+export interface TreeSeat {
+  side: MatchSide;
+  ref: string;
+}
+
+/**
+ * Fold a full row of bracket lines up into matches, round by round.
+ *
+ * Split out of `eliminationTree` so a draw whose lines hold **sources rather
+ * than people** can use the same tree. A pool-fed knockout knows only "the
+ * winner of pool C" when it is drawn, and re-deriving byes, round names and
+ * slot ids for that case is how the two trees drift apart — one printing a
+ * quarterfinal where the other prints a semifinal.
+ *
+ * `frontier` is the whole sheet, top line to bottom, byes included: its length
+ * is the size of the draw and must be a power of two.
+ */
+export function foldTree(
+  frontier: TreeSeat[],
+  court: CourtId,
+  slotPrefix: string,
+  extraRounds: number,
+  splitLabel?: string
+): { drafts: MatchDraft[]; winnerRef: string } {
+  const drafts: MatchDraft[] = [];
+  let current = frontier;
+  let round = 0;
+  const totalRounds = Math.log2(Math.max(current.length, 1));
+
+  while (current.length > 1) {
     round += 1;
     const remaining = totalRounds - round + 1 + extraRounds;
     const stage = stageForRoundsRemaining(remaining);
     const next: { side: MatchSide; ref: string }[] = [];
 
-    for (let i = 0; i < frontier.length; i += 2) {
-      const red = frontier[i];
-      const white = frontier[i + 1];
+    for (let i = 0; i < current.length; i += 2) {
+      const red = current[i];
+      const white = current[i + 1];
 
       // A pairing where one side is a bye is not a match. The other side simply
       // carries forward — printing "K. Oda vs Bye" wastes a line on the sheet
@@ -675,10 +705,10 @@ export function eliminationTree(
       next.push({ side: TBD(`winner of ${slot}`), ref: `match:${slot}` });
     }
 
-    frontier = next;
+    current = next;
   }
 
-  return { drafts, winnerRef: frontier[0]?.ref ?? "bye" };
+  return { drafts, winnerRef: current[0]?.ref ?? "bye" };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { poolCountFor } from "@/lib/brackets";
 import { formatShiai } from "@/lib/divisions";
 import { expectedMatchMinutes, type PaceInput } from "@/lib/match-time";
 import { formatDuration } from "@/lib/schedule";
@@ -195,7 +196,8 @@ export function DivisionDialog({
                 { value: "single-elim", label: "Single elimination" },
                 { value: "round-robin", label: "Round robin (matrix)" },
                 { value: "seeded", label: "Seeding, then knockout" },
-                { value: "double-elim", label: "Everybody fights twice, then a knockout" },
+                { value: "seeded-pools", label: "Small pools, then a knockout" },
+                { value: "double-elim", label: "Double elimination" },
               ]}
               onChange={(type) =>
                 setFormat(type === "none" ? undefined : reshape(format, type as BracketFormat["type"]))
@@ -338,6 +340,13 @@ function explainMatches(format: BracketFormat | undefined, entrants: number): st
       }`;
     case "seeded":
       return `seeding matches, then ${format.seedCount} into a knockout`;
+    case "seeded-pools": {
+      const pools = poolCountFor(entrants, format.poolSize);
+      return `${pools} pools of about ${format.poolSize}, every pair inside one, then a knockout of ${Math.min(
+        pools * format.advancePerPool,
+        entrants
+      )}`;
+    }
     case "double-elim": {
       const pairs = Math.floor(entrants / 2);
       return `${pairs} qualifying and ${pairs} crossing matches — everybody fights twice — then a knockout of ${
@@ -359,8 +368,10 @@ function describeFormat(format: BracketFormat): string {
         : "Round robin (matrix)";
     case "seeded":
       return "Seeding matches, then a knockout";
+    case "seeded-pools":
+      return `Pools of ${format.poolSize}, then a knockout`;
     case "double-elim":
-      return "Everybody fights twice, then a knockout";
+      return "Double elimination";
   }
 }
 
@@ -396,15 +407,30 @@ function reshape(
         seedCount: 4,
         finalStage,
       };
+    case "seeded-pools":
+      return {
+        type,
+        court,
+        poolSize: format?.type === "seeded-pools" ? format.poolSize : 3,
+        advancePerPool: format?.type === "seeded-pools" ? format.advancePerPool : 2,
+        finalStage,
+        thirdPlace: keptThirdPlace(format),
+      };
     case "double-elim":
       return {
         type,
         court,
         finalStage,
-        thirdPlace:
-          format?.type === "single-elim" || format?.type === "double-elim"
-            ? format.thirdPlace
-            : false,
+        thirdPlace: keptThirdPlace(format),
       };
   }
+}
+
+/** Third place is fought or it is not; the shape it hangs off does not change that. */
+function keptThirdPlace(format: BracketFormat | undefined): boolean {
+  return format?.type === "single-elim" ||
+    format?.type === "double-elim" ||
+    format?.type === "seeded-pools"
+    ? format.thirdPlace
+    : false;
 }

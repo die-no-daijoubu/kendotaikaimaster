@@ -408,7 +408,7 @@ export const KEY_FEATURES: Decision[] = [
   {
     title: "Brackets",
     body:
-      "Four formats are available: a single knockout, a round-robin matrix, groups feeding a cross-over, and a format where everybody fights twice before a knockout. A large division can be split across courts, with the halves meeting in a cross-court final. The draw separates clubmates and seeds by grade.",
+      "Five formats are available: a single knockout, a round-robin matrix, groups feeding a cross-over, double elimination, and small pools feeding a seeded knockout. A large division can be split across courts, with the halves meeting in a cross-court final. The draw separates clubmates and seeds by grade.",
   },
   {
     title: "The schedule",

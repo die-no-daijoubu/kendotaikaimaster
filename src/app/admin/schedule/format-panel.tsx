@@ -283,7 +283,9 @@ function describe(format: BracketFormat | undefined): string {
       return format.groups > 1 ? `${format.groups} groups, 1 court` : "Matrix, 1 court";
     case "seeded":
       return "Seeding then knockout, 1 court";
+    case "seeded-pools":
+      return `Pools of ${format.poolSize} then knockout, 1 court`;
     case "double-elim":
-      return "Two rounds then knockout, 1 court";
+      return "Double elimination, 1 court";
   }
 }

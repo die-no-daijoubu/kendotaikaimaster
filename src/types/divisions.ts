@@ -135,7 +135,10 @@ export interface SeededFormat {
  * Everybody fights once, then winners are crossed against losers.
  *
  * **Not a losers' bracket, despite the name**, and that is worth stating where
- * somebody will read it. A textbook double elimination carries a second draw
+ * somebody will read it — more so because the organizer screens call it
+ * "Double elimination" outright rather than describing it. The name is what
+ * people say; this comment and the hint under the control are where the
+ * difference gets told. A textbook double elimination carries a second draw
  * the whole way down and only puts you out on a second loss. This is the
  * version the organizers asked for and the one small taikai actually run:
  *
@@ -159,10 +162,37 @@ export interface DoubleElimFormat {
   thirdPlace: boolean;
 }
 
+/**
+ * Small pools feeding a single elimination draw.
+ *
+ * Contributed by an organizer who runs this format every year.
+ * Every pool gets one strong, one middling and one weak competitor by snaking
+ * the seeds across the pools; the top `advancePerPool` of each go through and
+ * the rest are out. In the knockout the pool winners are seeded as though the
+ * pools had not happened, and each meets the runner-up from the pool at the
+ * opposite end of the draw — which is what stops a first-round match being a
+ * rematch of one already fought that morning.
+ *
+ * `poolSize` is a *target*, not a guarantee. Twenty-five entrants at a target
+ * of three run as seven pools of three and one of four, because the alternative
+ * is a pool of one. See `poolCountFor`.
+ */
+export interface SeededPoolsFormat {
+  type: "seeded-pools";
+  court: CourtId;
+  /** Three is the format as described; four is what a remainder lands in. */
+  poolSize: 3 | 4;
+  /** Two in the format as described — third in the pool means you are out. */
+  advancePerPool: 1 | 2;
+  finalStage: "inline" | "end-of-tournament";
+  thirdPlace: boolean;
+}
+
 export type BracketFormat =
   | SingleElimFormat
   | RoundRobinFormat
   | SeededFormat
+  | SeededPoolsFormat
   | DoubleElimFormat;
 
 export type TeamPosition = "Senpo" | "Jiho" | "Chuken" | "Fukusho" | "Taisho";

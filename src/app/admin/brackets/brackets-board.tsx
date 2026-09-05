@@ -52,7 +52,7 @@ export function BracketsBoard({
 
   const ready = rows.filter((r) => r.missing.length === 0);
   const drawn = rows.filter((r) => r.status !== "none");
-  const clashes = rows.reduce((n, r) => n + r.collisions.length, 0);
+  const clashes = rows.reduce((n, r) => n + r.collisions.length + r.poolCollisions.length, 0);
 
   async function run(key: string, work: () => Promise<{ ok: boolean; problems?: string[] }>) {
     setBusy(key);

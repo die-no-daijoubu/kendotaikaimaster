@@ -326,10 +326,16 @@ export function formatFormat(format: BracketFormat | undefined): string {
     }
     case "seeded":
       return `Seeding matches, then top ${format.seedCount} into a seeded knockout`;
+    case "seeded-pools": {
+      const through =
+        format.advancePerPool === 1 ? "pool winners" : `top ${format.advancePerPool} per pool`;
+      return `Pools of ${format.poolSize}, ${through} into a seeded knockout`;
+    }
     case "double-elim":
-      // Says what it does rather than only what it is called, because the name
-      // promises a losers' bracket and this is not one.
-      return "Everybody fights once, then winners cross against losers into a knockout";
+      // The name organizers use, then what it actually does — because the name
+      // promises a losers' bracket and this is not one. This is the long form,
+      // printed where there is room for both; the dropdown is the name alone.
+      return "Double elimination — everybody fights once, then winners cross against losers";
   }
 }
 

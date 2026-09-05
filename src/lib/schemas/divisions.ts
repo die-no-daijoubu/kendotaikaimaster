@@ -74,6 +74,17 @@ export const bracketFormatSchema = z.discriminatedUnion("type", [
     finalStage: z.enum(["inline", "end-of-tournament"]),
   }),
   z.object({
+    // Small pools feeding a single elimination draw. `poolSize` is a target
+    // and the pool count is derived from it, so the organizer sets one number
+    // rather than keeping a count in step with the entry list.
+    type: z.literal("seeded-pools"),
+    court: COURT,
+    poolSize: z.literal([3, 4]),
+    advancePerPool: z.literal([1, 2]),
+    finalStage: z.enum(["inline", "end-of-tournament"]),
+    thirdPlace: z.boolean(),
+  }),
+  z.object({
     // Everybody fights once, then winners cross against losers. See
     // `DoubleElimFormat` for why that is not a losers' bracket.
     type: z.literal("double-elim"),

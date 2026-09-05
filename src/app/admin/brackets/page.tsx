@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { byeEntrantIds, dojoCollisions } from "@/lib/brackets";
+import { byeEntrantIds, dojoCollisions, poolCollisions } from "@/lib/brackets";
 import { getBracketOverview, getMatches } from "@/lib/brackets-admin";
 import { getTournamentYear } from "@/lib/config";
 import { codesFor, formatFormat } from "@/lib/divisions";
@@ -234,6 +234,7 @@ export default async function BracketsPage() {
             }),
           }
         : {}),
+      poolCollisions: poolCollisions(entrants, summary.bracket?.groups),
       collisions: dojoCollisions(entrants, matches).map((c) => ({
         matchId: c.matchId,
         court: c.court,

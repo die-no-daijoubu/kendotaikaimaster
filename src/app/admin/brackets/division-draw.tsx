@@ -72,6 +72,37 @@ function Collisions({ row }: { row: BracketRow }) {
   );
 }
 
+/**
+ * Clubmates sharing a pool.
+ *
+ * Its own call-out, not a row in `Collisions`, because it asks for a different
+ * action. A same-dojo pairing on the tree is fixed by swapping two names; a
+ * same-dojo *pool* is fixed by moving somebody to another pool, and nothing in
+ * the knockout can undo it. Warned in the softer colour for the same reason the
+ * draw does not prevent it: the spread has already been tried, and a club with
+ * more entrants than there are pools has no arrangement without one.
+ */
+function PoolCollisions({ row }: { row: BracketRow }) {
+  return (
+    <div className="space-y-1.5 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3">
+      <p className="flex items-center gap-2 text-sm font-medium">
+        <AlertTriangle className="size-4 shrink-0 text-amber-600" />
+        Clubmates in one pool
+      </p>
+      <ul className="space-y-0.5 text-xs text-muted-foreground">
+        {row.poolCollisions.map((c) => (
+          <li key={`${c.label}-${c.dojo}`}>
+            Pool {c.label}: {c.entrantLabels.join(", ")} — all {c.dojo}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        They will meet in the pool. Swap one into another pool below if it matters.
+      </p>
+    </div>
+  );
+}
+
 function MatchOrder({ row }: { row: BracketRow }) {
   return (
     <div className="space-y-2">
@@ -209,6 +240,7 @@ export function Draw({
     <div className="space-y-4 border-t p-4">
       <ViewToggle view={view} onChange={setView} />
       {settlers}
+      {row.poolCollisions.length > 0 && <PoolCollisions row={row} />}
       {row.collisions.length > 0 && <Collisions row={row} />}
 
       <div className="grid gap-4 lg:grid-cols-2">

@@ -227,6 +227,29 @@ check("A group with no matches at all fills nothing", () => {
   assert.deepEqual(patchFor([waiting("final", "A1", "A2")], groupBracket()), []);
 });
 
+check("A pool past the fourth fills its placings", () => {
+  /*
+   * The bug this holds shut: the pattern that recognises "A1" used to stop at
+   * D, because a round-robin runs at most four groups. Pools of three run up to
+   * sixteen, so "E1" matched nothing and resolved to no name — the slot stayed
+   * blank on the sheet with nothing anywhere saying why.
+   */
+  const matches = [
+    pool("p1", "e1", "e2", "red"),
+    pool("p2", "e1", "e3", "red"),
+    pool("p3", "e2", "e3", "red"),
+    waiting("final", "E1", "E2"),
+  ];
+  const [patch] = patchFor(matches, groupBracket({ label: "E" }));
+  assert.equal(patch.red.entrantId, "e1");
+  assert.equal(patch.white.entrantId, "e2");
+});
+
+check("A pool letter nobody drew still fills nothing", () => {
+  // Widening the pattern must not turn an unknown reference into a wrong name.
+  assert.deepEqual(patchFor([waiting("final", "P1", "P2")], groupBracket()), []);
+});
+
 check("A group letter nobody drew fills nothing", () => {
   const matches = [
     pool("p1", "e1", "e2", "red"),

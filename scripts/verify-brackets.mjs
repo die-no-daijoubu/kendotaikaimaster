@@ -28,6 +28,10 @@ import {
   meetRound,
   roundRobinOrder,
   spreadDojosAcrossSplits,
+  poolCollisions,
+  poolCountFor,
+  qualifierPairings,
+  qualifierSlots,
   seedOrder,
   snakeSplit,
   assumedTeamStrengths,
@@ -2515,6 +2519,257 @@ check("the assumption is comparable across clubs", () => {
   const strong = assumedTeamStrengths([RV.hachidan, RV.godan], 5, 1)[0];
   const weak = assumedTeamStrengths([RV.ikkyu, RV.ikkyu], 5, 1)[0];
   assert.ok(strong > weak);
+});
+
+
+// ── Seeded pools ────────────────────────────────────────────────────────────
+//
+// The format as an organizer who runs it every year described it:
+// 24 entrants make 8 pools, seeds snaked across them, top two of each into a
+// knockout where the winner of pool 1 meets the runner-up from pool 8.
+
+const poolsFormat = (overrides = {}) => ({
+  type: "seeded-pools",
+  court: "A",
+  poolSize: 3,
+  advancePerPool: 2,
+  finalStage: "inline",
+  thirdPlace: false,
+  ...overrides,
+});
+
+/** Distinct clubs, so the club-spreading pass has nothing to do. */
+const numbered = (n) =>
+  Array.from({ length: n }, (_, i) => {
+    const tag = String(i + 1).padStart(2, "0");
+    return entrant(`P${tag}`, `D${tag}`);
+  });
+
+const labelsOfGroup = (bracket, index) => {
+  const byId = new Map(bracket.entrants.map((e) => [e.id, e.label]));
+  return bracket.groups[index].entrantIds.map((id) => byId.get(id));
+};
+
+check("24 entrants at a target of three make 8 pools", () => {
+  assert.equal(poolCountFor(24, 3), 8);
+});
+
+check("a remainder widens a pool rather than opening one nobody can fight in", () => {
+  // 25 is 8 pools — seven of three and one of four — not 9, the last of which
+  // would hold one person.
+  assert.equal(poolCountFor(25, 3), 8);
+  assert.equal(poolCountFor(26, 3), 8);
+  assert.equal(poolCountFor(23, 3), 7);
+});
+
+check("one pool is never the answer — that is a round-robin", () => {
+  assert.equal(poolCountFor(3, 3), 2);
+  assert.equal(poolCountFor(1, 3), 2);
+});
+
+check("the snake puts one strong, one middling and one weak in each pool", () => {
+  const { bracket } = drawDivision({
+    year: "2025",
+    division: division({ format: poolsFormat() }),
+    entrants: numbered(24),
+  });
+  assert.equal(bracket.groups.length, 8);
+  // Seeds 1-8 across pools A-H, seeds 9-16 back across H-A, 17-24 across again.
+  assert.deepEqual(labelsOfGroup(bracket, 0), ["P01", "P16", "P17"]);
+  assert.deepEqual(labelsOfGroup(bracket, 7), ["P08", "P09", "P24"]);
+});
+
+check("pool winners take the top seed slots and runners-up the rest", () => {
+  const slots = qualifierSlots(8, 2);
+  for (let pool = 1; pool <= 8; pool += 1) {
+    const winner = slots.find((s) => s.pool === pool && s.place === 1);
+    const runner = slots.find((s) => s.pool === pool && s.place === 2);
+    assert.equal(winner.seedSlot, pool, `pool ${pool} winner`);
+    assert.equal(runner.seedSlot, 8 + pool, `pool ${pool} runner-up`);
+  }
+});
+
+check("the winner of pool 1 meets the runner-up from pool 8", () => {
+  // The rule as it was described, and the reason for the crossing: 1 v 8,
+  // 2 v 7, 3 v 6, 4 v 5.
+  for (const { red, white } of qualifierPairings(qualifierSlots(8, 2))) {
+    const winner = [red, white].find((q) => q.place === 1);
+    const runner = [red, white].find((q) => q.place === 2);
+    assert.ok(winner && runner, "a first-round match that is not winner v runner-up");
+    assert.equal(runner.pool, 9 - winner.pool, `winner of pool ${winner.pool}`);
+  }
+});
+
+check("no first-round knockout match is a rematch of a pool match", () => {
+  /*
+   * The property the whole crossing exists for, and the one that breaks
+   * quietly. With a power-of-two pool count the reversal is a perfect
+   * crossing. With seven pools drawn on a sheet built for sixteen the
+   * arithmetic folds back on itself and the winner of pool 5 is paired
+   * against the runner-up of pool 5 — a rematch of a match fought that
+   * morning, which is the one outcome the crossing exists to prevent.
+   */
+  for (let pools = 2; pools <= 16; pools += 1) {
+    for (const { red, white } of qualifierPairings(qualifierSlots(pools, 2))) {
+      if (!red || !white) continue;
+      assert.notEqual(red.pool, white.pool, `${pools} pools: pool ${red.pool} meets itself`);
+    }
+  }
+});
+
+check("a pool count that is not a power of two byes the strongest winners", () => {
+  const pairs = qualifierPairings(qualifierSlots(7, 2));
+  const byes = pairs.filter((p) => !p.red || !p.white);
+  assert.equal(byes.length, 2, "14 qualifiers on a sheet of 16");
+  const advanced = byes.map((p) => p.red ?? p.white);
+  assert.deepEqual(
+    advanced.map((q) => `${q.pool}-${q.place}`).sort(),
+    ["1-1", "2-1"],
+    "the byes should fall to the top two pool winners"
+  );
+});
+
+check("a pool draw is every pool played out, then a knockout of the qualifiers", () => {
+  for (const count of [24, 23, 25, 30, 12]) {
+    const div = division({ format: poolsFormat() });
+    const { matches } = drawDivision({ year: "2025", division: div, entrants: numbered(count) });
+    assert.equal(
+      matches.length,
+      estimatedMatches(div, count),
+      `${count} entrants: the draw and the schedule estimate disagree`
+    );
+  }
+});
+
+check("24 entrants run 24 pool matches and a knockout of 16", () => {
+  const { matches } = drawDivision({
+    year: "2025",
+    division: division({ format: poolsFormat() }),
+    entrants: numbered(24),
+  });
+  assert.equal(matches.filter((m) => m.stage === "pool").length, 24);
+  assert.equal(matches.filter((m) => m.stage !== "pool").length, 15);
+  assert.equal(matches.filter((m) => m.stage === "final").length, 1);
+});
+
+check("third in the pool is out", () => {
+  const { bracket, matches } = drawDivision({
+    year: "2025",
+    division: division({ format: poolsFormat() }),
+    entrants: numbered(24),
+  });
+  assert.equal(bracket.groups.length, 8);
+  const firstRound = matches.filter((m) => m.stage !== "pool" && m.red.kind === "tbd");
+  const sources = new Set(firstRound.flatMap((m) => [m.red.sourceRef, m.white.sourceRef]));
+  for (const label of ["A", "B", "C", "D", "E", "F", "G", "H"]) {
+    assert.ok(sources.has(`${label}1`), `${label}1 should be in the knockout`);
+    assert.ok(sources.has(`${label}2`), `${label}2 should be in the knockout`);
+    assert.ok(!sources.has(`${label}3`), `${label}3 should be out`);
+  }
+});
+
+check("the draw is the same every time it is generated", () => {
+  const div = division({ format: poolsFormat() });
+  const once = drawDivision({ year: "2025", division: div, entrants: numbered(25) });
+  const twice = drawDivision({ year: "2025", division: div, entrants: numbered(25) });
+  assert.deepEqual(once.matches, twice.matches);
+});
+
+check("clubmates are pulled into different pools", () => {
+  // Four from one club and four from another, in a field of 24. Both clubs
+  // have fewer entrants than there are pools, so a clean spread exists.
+  const crowd = numbered(24).map((e, i) =>
+    i % 6 === 0 ? { ...e, dojoAbbrev: "AKC" } : i % 6 === 1 ? { ...e, dojoAbbrev: "BAY" } : e
+  );
+  const { bracket } = drawDivision({
+    year: "2025",
+    division: division({ format: poolsFormat() }),
+    entrants: crowd,
+  });
+  assert.deepEqual(poolCollisions(bracket.entrants, bracket.groups), []);
+});
+
+check("a club too big to spread is reported rather than hidden", () => {
+  // Nine from one club across eight pools: one pool has to hold two of them,
+  // and the organizer is the one who decides whether that matters.
+  const crowd = numbered(24).map((e, i) => (i < 9 ? { ...e, dojoAbbrev: "AKC" } : e));
+  const { bracket } = drawDivision({
+    year: "2025",
+    division: division({ format: poolsFormat() }),
+    entrants: crowd,
+  });
+  const found = poolCollisions(bracket.entrants, bracket.groups);
+  assert.equal(found.length, 1);
+  assert.equal(found[0].dojo, "AKC");
+  assert.equal(found[0].entrantLabels.length, 2);
+});
+
+check("a single group has no other pool to have used, so nothing is reported", () => {
+  const entrants = [
+    { id: "e1", label: "A", dojoAbbrev: "AKC" },
+    { id: "e2", label: "B", dojoAbbrev: "AKC" },
+  ];
+  const groups = [{ label: "A", entrantIds: ["e1", "e2"], matchOrder: [] }];
+  assert.deepEqual(poolCollisions(entrants, groups), []);
+});
+
+check("a pool match is not reported as an avoidable pairing", () => {
+  // `dojoCollisions` answers a different question and must stay quiet here:
+  // once two clubmates share a pool they will meet, and saying so twice buries
+  // the knockout pairings that could actually have been drawn differently.
+  const crowd = numbered(24).map((e, i) => (i < 9 ? { ...e, dojoAbbrev: "AKC" } : e));
+  const { bracket, matches } = drawDivision({
+    year: "2025",
+    division: division({ format: poolsFormat() }),
+    entrants: crowd,
+  });
+  assert.deepEqual(dojoCollisions(bracket.entrants, matches), []);
+});
+
+check("a field too small for pools says so", () => {
+  const { problems } = drawDivision({
+    year: "2025",
+    division: division({ format: poolsFormat() }),
+    entrants: numbered(5),
+  });
+  assert.ok(problems.some((p) => p.includes("round-robin")), problems.join(" | "));
+});
+
+check("only pool winners advance when the format says so", () => {
+  const div = division({ format: poolsFormat({ advancePerPool: 1 }) });
+  const { matches } = drawDivision({ year: "2025", division: div, entrants: numbered(24) });
+  const knockout = matches.filter((m) => m.stage !== "pool");
+  const sources = new Set(knockout.flatMap((m) => [m.red.sourceRef, m.white.sourceRef]));
+  assert.ok(!sources.has("A2"), "runners-up should not be in the knockout");
+  assert.equal(matches.length, estimatedMatches(div, 24));
+});
+
+check("the final is held back to the end of the day when the format says so", () => {
+  const { matches } = drawDivision({
+    year: "2025",
+    division: division({ format: poolsFormat({ court: "C", finalStage: "end-of-tournament" }) }),
+    entrants: numbered(24),
+  });
+  const final = matches.find((m) => m.stage === "final");
+  assert.equal(final.court, "A");
+  // Only the final moves; the rounds before it stay where the pools were.
+  assert.ok(matches.filter((m) => m.stage === "semifinal").every((m) => m.court === "C"));
+});
+
+check("a play-off for third hangs off the two semifinals", () => {
+  const { matches } = drawDivision({
+    year: "2025",
+    division: division({ format: poolsFormat({ thirdPlace: true }) }),
+    entrants: numbered(24),
+  });
+  const third = matches.find((m) => m.stage === "third-place");
+  const semis = matches.filter((m) => m.stage === "semifinal");
+  assert.equal(semis.length, 2);
+  // `materialise` folds the slot into the id as `<division>__<slot>`.
+  assert.deepEqual(
+    [third.red.sourceRef, third.white.sourceRef],
+    semis.map((m) => `loser of ${m.id.split("__")[1]}`)
+  );
 });
 
 if (failures.length) {

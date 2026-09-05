@@ -82,6 +82,21 @@ export interface BoardCollision {
 }
 
 /**
+ * Clubmates drawn into one pool.
+ *
+ * **Separate from `BoardCollision` because it is a separate decision.** A
+ * same-dojo *pairing* is a match that could have been drawn elsewhere on the
+ * tree; a same-dojo *pool* is an assignment, and once it stands the pairing
+ * inside it is forced. Showing them in one list would invite an organizer to
+ * fix the second by swapping two names in the knockout, which changes nothing.
+ */
+export interface BoardPoolCollision {
+  label: string;
+  dojo: string;
+  entrantLabels: string[];
+}
+
+/**
  * A group's dead heat, and the decision standing over it, step 3.
  *
  * `applied` and `stale` are `applyStatedOrder`'s own answers, computed on the
@@ -161,6 +176,8 @@ export interface BracketRow {
   /** One per group: who is level, and what the shunin has said about it. */
   groupTies?: BoardGroupTie[];
   collisions: BoardCollision[];
+  /** Clubmates sharing a pool, where the format draws pools. */
+  poolCollisions: BoardPoolCollision[];
   /** Set while this division is off the public pages. See `DivisionOffline`. */
   offline?: DivisionOffline;
 }

@@ -43,10 +43,18 @@ export const FORMAT_OPTIONS = [
   { value: "single-elim", label: "Single elimination" },
   { value: "round-robin", label: "Round robin (matrix)" },
   { value: "seeded", label: "Seeding matches, then knockout" },
-  // Named for what it does. "Double elimination" is what the organizers
-  // call it, and it is in the description, but the phrase promises a
-  // losers' bracket and this is not one — see `DoubleElimFormat`.
-  { value: "double-elim", label: "Everybody fights twice, then a knockout" },
+  // "Small pools" rather than "pools of three": the sizes on offer live in
+  // `poolSize`, and a label that restates them is a second copy of that list
+  // which goes stale the first time somebody adds a fourth option.
+  { value: "seeded-pools", label: "Small pools, then a knockout" },
+  // Called what the organizers call it. It had been named
+  // for what it does — "Everybody fights twice, then a knockout" — because the
+  // phrase promises a losers' bracket and this is not one. That was precision
+  // nobody asked for: the people picking a format here already know what they
+  // run and were reading a description where they expected a name. The
+  // distinction still matters and still has to be said, so it moved to the
+  // hint under the control and to `DoubleElimFormat`.
+  { value: "double-elim", label: "Double elimination" },
 ] as const;
 
 export const FINAL_STAGE_OPTIONS = [

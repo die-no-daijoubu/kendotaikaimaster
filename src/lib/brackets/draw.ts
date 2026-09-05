@@ -19,7 +19,8 @@ import type {
 
 
 import { refToSide } from "./diagram";
-import { Sequencer, TBD, bySeedStrength, eliminationTree, roundRobinOrder, separateDojos, sideFor, snakeSplit, spreadDojosAcrossSplits, type DrawEntrant, type DrawMatch, type DrawResult, type MatchDraft } from "./seeding";
+import { poolCountFor, qualifierRef, qualifierSlots } from "./pools";
+import { BYE, Sequencer, TBD, bySeedStrength, eliminationTree, foldTree, nextPowerOfTwo, roundRobinOrder, seedOrder, separateDojos, sideFor, snakeSplit, spreadDojosAcrossSplits, type DrawEntrant, type DrawMatch, type DrawResult, type MatchDraft, type TreeSeat } from "./seeding";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The draw
@@ -83,6 +84,8 @@ export function drawDivision({ year, division, entrants, placement }: DrawInput)
       return roundRobin(year, division, format, entrants, problems);
     case "seeded":
       return seeded(year, division, format, entrants, problems);
+    case "seeded-pools":
+      return seededPools(year, division, format, entrants, problems);
     case "double-elim":
       return doubleElimination(year, division, format, entrants, problems);
   }
@@ -605,6 +608,170 @@ function seeded(
       status: "draft",
       entrants: seated,
       ...(groups.length ? { groups } : {}),
+      manualEdits: 0,
+    },
+    matches: materialise(year, division, drafts),
+    problems,
+  };
+}
+
+// ── Seeded pools ─────────────────────────────────────────────────────────────
+
+/**
+ * Up to sixteen pools, which is forty-eight entrants at a target size of three
+ * — larger than any division this tournament has ever run.
+ */
+const POOL_LABELS = [
+  "A", "B", "C", "D", "E", "F", "G", "H",
+  "I", "J", "K", "L", "M", "N", "O", "P",
+] as const;
+
+/**
+ * Small pools feeding a single elimination draw.
+ *
+ * Three steps, and the interesting one is the middle:
+ *
+ *   1. **Snake the seeds across the pools.** `snakeSplit` sends seeds 1–8 into
+ *      pools A–H and seeds 9–16 back across H–A, so every pool ends up with one
+ *      strong, one middling and one weak competitor. This is the same helper
+ *      that balances strength across split courts, for the same reason.
+ *   2. **Trade clubmates apart.** `spreadDojosAcrossSplits` swaps entrants that
+ *      came off the *same pass* of the snake, so it can pull two AKC people
+ *      into different pools without changing either pool's strength profile.
+ *      Avoiding clubmates in a pool is the thing the format was asked for and
+ *      the thing a hand-built draw spends its afternoon on.
+ *   3. **Place the qualifiers.** See `qualifierSlots` — the pool winners take
+ *      the top seed slots and the runners-up the rest, which produces "winner
+ *      of pool A meets the runner-up from pool H" without stating it.
+ *
+ * The tree itself is `foldTree`, the same one single elimination uses. What is
+ * different here is only that its lines hold sources rather than people: "C2"
+ * is a line on the sheet that gets a name when the C pool is totalled, exactly
+ * as the printed round-robin knockouts already work.
+ */
+function seededPools(
+  year: string,
+  division: Division,
+  format: Extract<BracketFormat, { type: "seeded-pools" }>,
+  entrants: DrawEntrant[],
+  problems: string[]
+): DrawResult {
+  const ordered = [...entrants].sort(bySeedStrength);
+  const poolCount = Math.min(
+    poolCountFor(ordered.length, format.poolSize),
+    POOL_LABELS.length
+  );
+
+  if (ordered.length < format.poolSize * 2) {
+    problems.push(
+      `Pools of ${format.poolSize} need at least ${format.poolSize * 2} entrants; ${ordered.length} entered. ` +
+        "A round-robin is the right shape for a division this size."
+    );
+  }
+
+  const buckets = spreadDojosAcrossSplits(snakeSplit(ordered, poolCount));
+
+  const bracketEntrants: BracketEntrant[] = [];
+  const groups: RoundRobinGroup[] = [];
+  const drafts: MatchDraft[] = [];
+
+  // Numbered continuously across the pools on this court, the way the printed
+  // round-robin sheets already number their groups.
+  let printedNumber = 0;
+
+  buckets.forEach((bucket, index) => {
+    const label = POOL_LABELS[index];
+    if (bucket.length < 2) {
+      problems.push(
+        bucket.length === 0
+          ? `Pool ${label} is empty.`
+          : `Pool ${label} has one entrant, who has nobody to fight.`
+      );
+    }
+    if (bucket.length && bucket.length < format.advancePerPool) {
+      problems.push(
+        `Pool ${label} has ${bucket.length} in it but ${format.advancePerPool} advance, so nobody is eliminated there.`
+      );
+    }
+
+    const startIndex = bracketEntrants.length;
+    const seated = bucket.map((entrant, i) =>
+      toBracketEntrant(entrant, startIndex + i, { seed: i + 1, groupLabel: label })
+    );
+    bracketEntrants.push(...seated);
+
+    const pairs = roundRobinOrder(seated.map((e) => e.id));
+    const matchOrder = pairs.map(([red, white]) => {
+      printedNumber += 1;
+      return { matchNumber: printedNumber, redEntrantId: red, whiteEntrantId: white };
+    });
+
+    groups.push({ label, entrantIds: seated.map((e) => e.id), matchOrder });
+
+    matchOrder.forEach((entry) => {
+      const red = seated.find((e) => e.id === entry.redEntrantId)!;
+      const white = seated.find((e) => e.id === entry.whiteEntrantId)!;
+      drafts.push({
+        slot: `${label.toLowerCase()}-${entry.matchNumber}`,
+        court: format.court,
+        stage: "pool",
+        red: sideFor(red),
+        white: sideFor(white),
+        groupLabel: label,
+      });
+    });
+  });
+
+  const slots = qualifierSlots(poolCount, format.advancePerPool);
+  const size = nextPowerOfTwo(Math.max(slots.length, 1));
+  const bySeedSlot = new Map(slots.map((s) => [s.seedSlot, s]));
+
+  /*
+   * The sheet, top line to bottom. `seedOrder` says which seed slot each line
+   * carries; a line whose slot has no qualifier behind it is a bye, which is
+   * how a field of seven pools fills a draw built for sixteen.
+   */
+  const frontier: TreeSeat[] = seedOrder(size).map((seedSlot) => {
+    const qualifier = bySeedSlot.get(seedSlot);
+    if (!qualifier) return { side: BYE, ref: "bye" };
+    const ref = qualifierRef(POOL_LABELS[qualifier.pool - 1], qualifier.place);
+    return { side: TBD(ref), ref: `pool:${ref}` };
+  });
+
+  const knockout = foldTree(frontier, format.court, "k", 0);
+
+  /*
+   * The final moves to court A when the day ends with the finals run together.
+   * Only the final: the rounds before it are fought where the pools were, which
+   * is what keeps a division on one court for as long as it can be.
+   */
+  const finalCourt: CourtId = format.finalStage === "end-of-tournament" ? "A" : format.court;
+  drafts.push(
+    ...knockout.drafts.map((draft) =>
+      draft.stage === "final" ? { ...draft, court: finalCourt } : draft
+    )
+  );
+
+  const semifinals = knockout.drafts.filter((d) => d.stage === "semifinal");
+  if (format.thirdPlace && semifinals.length === 2) {
+    drafts.push({
+      slot: "third",
+      court: finalCourt,
+      stage: "third-place",
+      red: TBD(`loser of ${semifinals[0].slot}`),
+      white: TBD(`loser of ${semifinals[1].slot}`),
+    });
+  }
+
+  return {
+    bracket: {
+      id: division.id,
+      year,
+      divisionId: division.id,
+      format,
+      status: "draft",
+      entrants: bracketEntrants,
+      groups,
       manualEdits: 0,
     },
     matches: materialise(year, division, drafts),

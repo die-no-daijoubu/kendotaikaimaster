@@ -7,6 +7,7 @@
  */
 
 
+import { poolCountFor } from "@/lib/brackets";
 import { groupSizes, roundRobinMatches } from "./index";
 import { stageMatchMinutes, type PaceInput } from "@/lib/match-time";
 import { SPLIT_LABELS, type BracketFormat, type CourtId, type Division, type ScheduleBlock, type SplitLabel } from "@/types";
@@ -58,6 +59,19 @@ export function estimatedMatches(
     case "seeded": {
       const seeding = format.seedingMatches === "round-robin" ? roundRobinMatches(entrants) : 0;
       return seeding + Math.max(0, Math.min(format.seedCount, entrants) - 1);
+    }
+
+    case "seeded-pools": {
+      // Every pool played out, then a knockout between the qualifiers. The
+      // knockout is one match short of its field however the byes fall, so the
+      // pool count and the advancement rule are all it takes.
+      const pools = poolCountFor(entrants, format.poolSize);
+      const poolMatches = groupSizes(entrants, pools).reduce(
+        (n, size) => n + roundRobinMatches(size),
+        0
+      );
+      const qualifiers = Math.min(pools * format.advancePerPool, entrants);
+      return poolMatches + Math.max(0, qualifiers - 1) + (format.thirdPlace ? 1 : 0);
     }
   }
 }
@@ -147,6 +161,17 @@ export function cleanSplits(
     // the previous one's results.
     const pairs = Math.floor(entrants / 2);
     return pairs > 0 ? [pairs, pairs * 2] : [];
+  }
+
+  if (format.type === "seeded-pools") {
+    // A pool at a time, same as a round-robin: everybody in a pool has to meet
+    // everybody, so the tidy cuts are between pools. The knockout after them
+    // cannot start until the last pool is totalled, which is the final cut.
+    for (const size of groupSizes(entrants, poolCountFor(entrants, format.poolSize))) {
+      running += roundRobinMatches(size);
+      out.push(running);
+    }
+    return out;
   }
 
   // A seeded draw is the seeding round, then the knockout. One clean cut.

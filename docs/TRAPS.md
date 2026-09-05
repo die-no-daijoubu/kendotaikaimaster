@@ -564,3 +564,38 @@ that contains it.
   it is a failure of the run, not a footnote to it. The same session proved why
   by running a throwaway fixture's `up` twice, overwriting its own backup with
   its own values — the fixture now refuses a second `up`.
+
+## Found while adding pools of three (2026-09-05)
+
+- **The pool crossing has a fixed point, and it only shows at odd pool counts.**
+  The format places pool winners at seed slots 1…P and runners-up at P+1…2P, so
+  the winner of pool 1 meets the runner-up from pool 8 and nobody meets somebody
+  from their own pool. That holds exactly while P is a power of two. At 3, 7, 11,
+  13 and 15 pools the arithmetic folds back on itself and one pool's winner is
+  drawn against its own runner-up — a rematch of a match fought that morning,
+  which is the one thing the crossing exists to prevent. It is repaired in
+  `qualifierSlots` by exchanging that runner-up with another. **The trap is that
+  eight pools is the example everybody works through**, and eight is a power of
+  two, so the rule looks correct on the only case anybody checks by hand.
+  `verify:brackets` walks every count from 2 to 16 for this reason.
+
+- **A regex was a second, silent copy of a limit that lived somewhere else.**
+  `placeholders-resolve.ts` matched a group placing with `/^([A-D])(\d)$/`,
+  because a round-robin runs at most four groups. Pools of three run up to
+  sixteen, so `"E1"` matched nothing, `resolveRef` returned `undefined`, and the
+  slot stayed blank on the sheet — the same outcome as a group that has not
+  finished yet, with nothing anywhere distinguishing the two. It now matches any
+  letter and lets the group list be the only thing that knows which labels
+  exist. **Look for range literals that restate a limit owned elsewhere**; they
+  fail by resolving to nothing rather than by throwing.
+
+- **The seeding this format asks for is inverted from the rest of the tool, and
+  that is the organizer's call rather than a bug.** Snaking seeds 1–8 into pools
+  A–H and 9–16 back across H–A puts seeds 8 and 9 in the same pool, so pool H's
+  runner-up is usually the strongest runner-up in the field. Pairing H2 against
+  A1 therefore hands the top seed the hardest first knockout match while seed 8
+  draws seed 16. Every other format here works to keep the strongest apart for as
+  long as possible. The crossing is doing its job — preventing a pool rematch —
+  and the fairness falls out backwards as a side effect. Written down because it
+  looks like an ordering mistake and is not one; changing it means changing which
+  runner-up each winner meets, not the snake.

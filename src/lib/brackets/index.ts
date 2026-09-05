@@ -32,9 +32,11 @@ export {
   byeEntrantIds,
   dojoCollisions,
   missingForPublish,
+  poolCollisions,
 } from "./checks";
 export type {
   DojoCollision,
+  PoolCollision,
 } from "./checks";
 export {
   bracketBlocks,
@@ -55,12 +57,22 @@ export type {
 export {
   drawDivision,
 } from "./draw";
+export {
+  poolCountFor,
+  qualifierPairings,
+  qualifierRef,
+  qualifierSlots,
+} from "./pools";
+export type {
+  QualifierSlot,
+} from "./pools";
 export type {
   DrawInput,
 } from "./draw";
 export {
   byeLines,
   dojosOf,
+  foldTree,
   lineAssignment,
   meetRound,
   nextPowerOfTwo,
@@ -73,4 +85,5 @@ export type {
   DrawEntrant,
   DrawMatch,
   DrawResult,
+  TreeSeat,
 } from "./seeding";
