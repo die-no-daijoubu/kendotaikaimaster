@@ -293,6 +293,27 @@ export type RegistrationMode = "individual" | "dojo" | "both";
 export type DojoEntryWaiver = "electronic" | "paper";
 
 /**
+ * How a club hands its members over — `TournamentSettings.dojoEntryMethod`.
+ *
+ * **The two are exclusive on purpose.** A club that both types people in and
+ * sends a file has entered some of them twice, and the app cannot tell which
+ * copy is the real one — the names match, the grades match, and only the club
+ * knows. So the event picks one, and the other is closed rather than merely
+ * discouraged.
+ *
+ * `"form"` is what every event before this setting existed did: a rep adds
+ * people one card at a time. `"spreadsheet"` closes hand-adding and takes a
+ * file instead — uploaded by the rep, or by an organizer on the club's behalf
+ * when the rep would rather email it. Reviewing and correcting rows stays open
+ * in both, because a row that cannot be corrected is a row that cannot be
+ * entered.
+ *
+ * **Absent means `"form"`.** An event that has never answered this question has
+ * the screen it has always had.
+ */
+export type DojoEntryMethod = "form" | "spreadsheet";
+
+/**
  * How much of a score `/scores` prints.
  *
  * `"results"` is the scoreline and who won — `"2–1 to Clove Thorne"`. `"marks"`
@@ -452,6 +473,15 @@ export interface TournamentSettings {
    * that.
    */
   dojoEntryWaiver?: DojoEntryWaiver;
+  /**
+   * How a club hands its members over — see `DojoEntryMethod`.
+   *
+   * Only means anything when `registrationMode` lets a club enter people, and
+   * stored rather than inferred from anything else: an event that switches to
+   * spreadsheets in September should not depend on which default happened to
+   * be in force. `lib/dojo-entry.ts` holds what an absence means.
+   */
+  dojoEntryMethod?: DojoEntryMethod;
   /** Dojos whose members see the volunteer page and organizer-dinner RSVP. */
   hostDojoIds: string[];
   /**

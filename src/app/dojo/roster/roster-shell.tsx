@@ -43,6 +43,8 @@ export function RosterShell({
    */
   entry?: {
     config: EntryViewConfig;
+    method: React.ComponentProps<typeof EntryView>["method"];
+    eventName: string;
     waiverMode: React.ComponentProps<typeof EntryView>["waiverMode"];
     windowLabel: string | null;
     maxPerBatch: number;
@@ -96,6 +98,8 @@ export function RosterShell({
       {tab === "enter" && entry && (
         <EntryView
           config={entry.config}
+          method={entry.method}
+          eventName={entry.eventName}
           waiverMode={entry.waiverMode}
           windowLabel={entry.windowLabel}
           maxPerBatch={entry.maxPerBatch}

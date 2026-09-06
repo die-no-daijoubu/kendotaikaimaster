@@ -537,6 +537,24 @@ export function EntryCard({
         {showsWaiverChoice && (
           <Choice
             native
+            label="How a club hands its members over"
+            value={draft.dojoEntryMethod ?? "form"}
+            options={[
+              { value: "form", label: "They type them into the app" },
+              { value: "spreadsheet", label: "They send a spreadsheet" },
+            ]}
+            onChange={(dojoEntryMethod) => patch({ dojoEntryMethod })}
+            hint={
+              (draft.dojoEntryMethod ?? "form") === "spreadsheet"
+                ? "Typing in one at a time is closed and a file is uploaded instead — by the representative, or by you on their behalf. They get a template carrying this event's own days, ages, meals and divisions, so the words in their file are the words the app expects. Rows still land as cards to check before anything is entered."
+                : "A representative adds one card at a time on their roster page. No file is accepted, so there is only ever one source for a club's entries."
+            }
+          />
+        )}
+
+        {showsWaiverChoice && (
+          <Choice
+            native
             label="How a dojo-entered person's waiver is signed"
             value={draft.dojoEntryWaiver ?? "electronic"}
             options={[

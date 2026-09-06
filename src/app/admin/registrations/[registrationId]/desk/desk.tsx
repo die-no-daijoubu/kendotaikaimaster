@@ -35,6 +35,7 @@ import { MoneyPanel } from "./money";
 import { ShinsaPanel } from "./shinsa-panel";
 import { Header, HistoryPanel } from "./panels";
 import { RedactionPanel } from "./redaction-panel";
+import { WaiverPanel } from "./waiver-panel";
 
 /**
  * The organizer's desk for one person.
@@ -235,6 +236,13 @@ export function RegistrationDesk({
       />
 
       <MoneyPanel registration={registration} context={context} />
+
+      {/*
+        Above the editable half, because it answers a question asked with
+        somebody standing at the desk — and outside the ended/live branch, since
+        "did this person ever sign" is worth seeing on a cancelled entry too.
+      */}
+      <WaiverPanel registration={registration} />
 
       {ended ? (
         <EndedPanel registration={registration} context={context} divisions={divisions} />

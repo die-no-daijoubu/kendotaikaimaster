@@ -63,6 +63,7 @@ export type EventDraft = Pick<
   | "contactEmail"
   | "registrationMode"
   | "dojoEntryWaiver"
+  | "dojoEntryMethod"
   | "bringNote"
   | "entryRules"
   | "teamRulesNote"

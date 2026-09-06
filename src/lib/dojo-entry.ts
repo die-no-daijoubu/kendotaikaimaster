@@ -2,6 +2,7 @@ import { emailKey } from "@/lib/names";
 import type {
   DojoEntryWaiver,
   Registration,
+  DojoEntryMethod,
   RegistrationMode,
 } from "@/types";
 
@@ -55,6 +56,15 @@ export const DEFAULT_REGISTRATION_MODE: RegistrationMode = "individual";
 export const DEFAULT_DOJO_ENTRY_WAIVER: DojoEntryWaiver = "electronic";
 
 /**
+ * `TournamentSettings.dojoEntryMethod` when the document does not say.
+ *
+ * The form, because that is the screen every event has had. A default of
+ * `"spreadsheet"` would close hand-adding on an event whose organizers never
+ * asked for that and never saw the question.
+ */
+export const DEFAULT_DOJO_ENTRY_METHOD: DojoEntryMethod = "form";
+
+/**
  * How many people one submission may carry.
  *
  * A cap rather than none, and it is about a mistake rather than an attack: a
@@ -78,6 +88,22 @@ export function dojoEntryWaiver(
   waiver: DojoEntryWaiver | undefined
 ): DojoEntryWaiver {
   return waiver ?? DEFAULT_DOJO_ENTRY_WAIVER;
+}
+
+export function dojoEntryMethod(
+  method: DojoEntryMethod | undefined
+): DojoEntryMethod {
+  return method ?? DEFAULT_DOJO_ENTRY_METHOD;
+}
+
+/** May a rep add a blank person? Closed when the club sends a file instead. */
+export function handEntryAllowed(method: DojoEntryMethod | undefined): boolean {
+  return dojoEntryMethod(method) === "form";
+}
+
+/** May a roster file be uploaded — by the rep, or by an organizer for them? */
+export function spreadsheetEntryAllowed(method: DojoEntryMethod | undefined): boolean {
+  return dojoEntryMethod(method) === "spreadsheet";
 }
 
 /** Whether a club representative may enter members at all on this event. */

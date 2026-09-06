@@ -1,4 +1,9 @@
+import Link from "next/link";
+import { Upload } from "lucide-react";
+
 import { getTournamentYear } from "@/lib/config";
+import { dojoEntryAllowed } from "@/lib/dojo-entry";
+import { getSettings } from "@/lib/tournament";
 import { getDojosWithCounts } from "@/lib/dojos";
 import { requireAdmin } from "@/lib/roles";
 import { viewAsDojoId } from "@/lib/view-as-session";
@@ -32,6 +37,14 @@ export default async function DojosPage() {
   // Admin only — `viewAsDojoId()` resolves to null for everybody else, so
   // staff never see the control at all.
   const isAdmin = guard.session.staff!.role === "admin";
+  /*
+   * Asked of the settings, the same question the rep's tab asks. Offering an
+   * import on an event that never opened dojo entry would be offering a door
+   * the event closed — and the write refuses it anyway, so the link would only
+   * ever lead to a refusal.
+   */
+  const settings = await getSettings(year);
+  const takesDojoEntries = dojoEntryAllowed(settings?.registrationMode);
   const previewingDojo = isAdmin ? await viewAsDojoId() : null;
 
   const rows: DojoRow[] = dojos.map((dojo) => ({
@@ -65,6 +78,24 @@ export default async function DojosPage() {
           dojos={rows.map((r) => ({ id: r.id, name: r.name }))}
           active={previewingDojo}
         />
+      )}
+
+      {/*
+        Beside the preview picker, because the two answer the same question from
+        opposite ends: "show me what this club sees" and "do this club's entry
+        for them". Deliberately a separate route rather than a write from inside
+        the preview — that session is read-only precisely so an impersonation
+        cannot write, and an organizer entering a roster should be plainly
+        themselves rather than wearing the club.
+      */}
+      {isAdmin && takesDojoEntries && (
+        <Link
+          href="/admin/dojos/import"
+          className="inline-flex items-center gap-2 text-sm underline underline-offset-4"
+        >
+          <Upload className="size-4" />
+          Import a club&rsquo;s roster from a file
+        </Link>
       )}
 
       <header className="flex flex-wrap items-start justify-between gap-3">

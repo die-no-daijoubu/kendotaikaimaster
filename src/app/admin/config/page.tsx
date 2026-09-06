@@ -169,6 +169,7 @@ function toDraft(
      */
     ...(source.registrationMode != null ? { registrationMode: source.registrationMode } : {}),
     ...(source.dojoEntryWaiver != null ? { dojoEntryWaiver: source.dojoEntryWaiver } : {}),
+    ...(source.dojoEntryMethod != null ? { dojoEntryMethod: source.dojoEntryMethod } : {}),
     ...(source.bringNote != null ? { bringNote: source.bringNote } : {}),
     ...(source.entryRules != null ? { entryRules: source.entryRules } : {}),
     ...(source.teamRulesNote != null ? { teamRulesNote: source.teamRulesNote } : {}),

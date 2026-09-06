@@ -1,11 +1,11 @@
 import "server-only";
 
 import { recordAudit } from "@/lib/audit";
-import { tournamentRef } from "@/lib/config";
+import { getTournamentYear, tournamentRef } from "@/lib/config";
 import { today } from "@/lib/dates";
 import { mayWaiveFor, needsWaiver } from "@/lib/dojo-entry";
-import { requireRegistrant } from "@/lib/roles";
-import { waiverAgreementSchema, problems } from "@/lib/schemas";
+import { requireAdmin, requireRegistrant } from "@/lib/roles";
+import { paperWaiverSchema, waiverAgreementSchema, problems } from "@/lib/schemas";
 import {
   signatureNames,
   WAIVER_TEXT,
@@ -166,6 +166,111 @@ export async function signWaiver(
     note: `Signed by ${waiver.signedName}${
       waiver.signedByGuardian ? ` as guardian (${waiver.guardianName ?? "unnamed"})` : ""
     }.`,
+  });
+
+  return { ok: true };
+}
+
+/**
+ * An organizer recording a paper signature against an entry that has none.
+ *
+ * **The gap this closes existed for everybody, not just for imported rosters.**
+ * `signWaiver` above requires `requireRegistrant()`, so the only way an unsigned
+ * entry could become signed was the person themselves clicking their own link.
+ * The door desk writes a paper waiver, but only while *creating* a walk-up — it
+ * cannot resolve an entry that already exists. So a competitor entered by their
+ * club in October, who ignored three emails and turns up on the Saturday, had
+ * exactly one route: sign it on their phone, at the desk, while a queue waited.
+ *
+ * This is the desk's answer. It is deliberately shaped like the door's paper
+ * path rather than like `signWaiver`:
+ *
+ *   - `method: "paper"` and `consentToElectronicRecords: false`. Nobody
+ *     consented to anything electronic; they signed a form. Saying otherwise
+ *     would weaken every genuinely electronic signature by making the field
+ *     mean nothing.
+ *   - **No IP and no user agent.** There was no browser. An absent field is the
+ *     honest record of that.
+ *   - `recordedBy` names the organizer. The paper is the record; this is the
+ *     index to it, and the index says who filed it.
+ *
+ * **It cannot overwrite a signature.** `needsWaiver` is the same predicate
+ * `signWaiver` uses, so a replayed request writes nothing — and an organizer
+ * cannot replace somebody's electronic signature with a transcription of a form
+ * they say they are holding.
+ *
+ * It does not check the name against `signatureNames`. That rule exists to stop
+ * a rep signing in five other people's names *in a browser*; here an organizer
+ * is transcribing what is written on a form in front of them, and a name that
+ * does not match is a thing they can see and this cannot.
+ */
+export async function recordPaperWaiver(
+  registrationId: unknown,
+  input: unknown
+): Promise<SignResult> {
+  const guard = await requireAdmin();
+  if (!guard.ok) return { ok: false, problems: [guard.error] };
+
+  if (typeof registrationId !== "string" || !registrationId) {
+    return { ok: false, problems: ["Missing registration"] };
+  }
+
+  const parsed = paperWaiverSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, problems: problems(parsed.error) };
+
+  const year = await getTournamentYear();
+  const ref = tournamentRef(year).collection("registrations").doc(registrationId);
+  const snap = await ref.get();
+  if (!snap.exists) return { ok: false, problems: ["That registration could not be found."] };
+
+  const registration = { id: snap.id, ...snap.data() } as Registration;
+
+  if (!needsWaiver(registration)) {
+    return {
+      ok: false,
+      problems: [
+        registration.waiver
+          ? "That entry is already signed. A signature is never replaced."
+          : "That entry has ended, so there is nothing to sign.",
+      ],
+    };
+  }
+
+  if (registration.isMinor && !parsed.data.signedByGuardian) {
+    return {
+      ok: false,
+      problems: ["This person is under 18, so the form has to be signed by a guardian."],
+    };
+  }
+  if (parsed.data.signedByGuardian && !parsed.data.guardianName?.trim()) {
+    return { ok: false, problems: ["A guardian signing has to give their own name."] };
+  }
+
+  const now = new Date().toISOString();
+  const waiver: WaiverRecord = {
+    version: WAIVER_VERSION,
+    textSnapshot: WAIVER_TEXT,
+    method: "paper",
+    consentToElectronicRecords: false,
+    intentToSign: true,
+    signedName: parsed.data.signedName.trim(),
+    signedByGuardian: parsed.data.signedByGuardian,
+    ...(parsed.data.guardianName?.trim()
+      ? { guardianName: parsed.data.guardianName.trim() }
+      : {}),
+    signedDate: today(),
+    signedAt: now,
+    recordedBy: guard.session.email,
+  };
+
+  await ref.update({ waiver, updatedAt: now });
+
+  await recordAudit(year, {
+    actor: guard.session.email,
+    actorKind: "staff",
+    action: "registration.waiverRecorded",
+    target: `registrations/${registrationId}`,
+    note: `Paper waiver recorded at the desk, signed as "${waiver.signedName}".`,
   });
 
   return { ok: true };

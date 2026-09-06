@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { redactRegistration } from "@/lib/redaction-admin";
+import { recordPaperWaiver } from "@/lib/registration-waiver";
 import { sendInvoice } from "@/lib/registration-admin";
 import {
   reinstateRegistration,
@@ -111,6 +112,29 @@ export async function redactRegistrationAction(registrationId: unknown) {
     revalidateEverywhere(registrationId);
     revalidatePath("/admin/changelog");
     revalidatePath("/admin/dashboard");
+  }
+  return result;
+}
+
+/**
+ * Record a paper signature against an entry that has none.
+ *
+ * The guard is `requireAdmin()` inside `recordPaperWaiver`, and it can never
+ * overwrite an existing signature — `needsWaiver` is checked against what is
+ * stored, so a replayed request writes nothing.
+ *
+ * Revalidated onto the dojo's roster as well as the desk: the club's own screen
+ * is where "who has not signed" is read, and an organizer taking a form at the
+ * door is exactly the event that list is waiting for.
+ */
+export async function recordPaperWaiverAction(registrationId: unknown, input: unknown) {
+  const result = await recordPaperWaiver(registrationId, input);
+  if (result.ok && typeof registrationId === "string") {
+    revalidatePath(`/admin/registrations/${registrationId}`);
+    revalidatePath("/admin/registrations");
+    revalidatePath("/admin/changelog");
+    revalidatePath("/dojo/roster");
+    revalidatePath("/register/manage");
   }
   return result;
 }

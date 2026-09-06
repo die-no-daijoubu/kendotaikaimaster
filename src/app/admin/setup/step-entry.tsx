@@ -29,6 +29,23 @@ const MODES: { id: NonNullable<SetupDraft["registrationMode"]>; label: string; h
   },
 ];
 
+const METHODS: {
+  id: NonNullable<SetupDraft["dojoEntryMethod"]>;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    id: "form",
+    label: "They type their members into the app",
+    hint: "A representative adds one card at a time on their roster page. What every event has done until now.",
+  },
+  {
+    id: "spreadsheet",
+    label: "They send a spreadsheet",
+    hint: "Typing in is closed and a file is uploaded instead — by the representative, or by you on their behalf if they would rather email it. The app gives them a template with your event's own days, ages, meals and divisions already in it.",
+  },
+];
+
 const WAIVERS: {
   id: NonNullable<SetupDraft["dojoEntryWaiver"]>;
   label: string;
@@ -138,6 +155,39 @@ export function EntryStep({
           })}
         </div>
       </section>
+
+      {(draft.registrationMode === "dojo" || draft.registrationMode === "both") && (
+        <section className="space-y-3">
+          <div>
+            <h3 className="text-sm font-medium">How a club hands its members over</h3>
+            <p className="text-xs text-muted-foreground">
+              One or the other, never both. A club that types some people in and
+              sends a file with the rest has entered somebody twice, and nothing
+              here can tell which copy is the real one — the names match and the
+              grades match, and only the club knows.
+            </p>
+          </div>
+          <div className="space-y-2">
+            {METHODS.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onChange({ dojoEntryMethod: m.id })}
+                aria-pressed={(draft.dojoEntryMethod ?? "form") === m.id}
+                className={cn(
+                  "block w-full rounded-lg border p-3 text-left text-sm",
+                  (draft.dojoEntryMethod ?? "form") === m.id
+                    ? "border-primary ring-1 ring-primary"
+                    : "hover:bg-muted/50"
+                )}
+              >
+                <span className="font-medium">{m.label}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">{m.hint}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {(draft.registrationMode === "dojo" || draft.registrationMode === "both") && (
         <section className="space-y-3">

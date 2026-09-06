@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Problems, StepHeading } from "@/components/step-chrome";
@@ -22,7 +23,9 @@ import type { ParticipantFormConfig } from "@/app/register/participant-form";
 import { evaluateDivisions } from "@/lib/eligibility";
 import { formatCents } from "@/lib/pricing";
 import { waiverModeNote } from "@/lib/dojo-entry";
-import type { DojoEntryWaiver } from "@/types";
+import type { DojoEntryResult } from "@/lib/dojo-portal-writes/entries";
+import type { DojoEntryMethod, DojoEntryWaiver } from "@/types";
+import { ImportRoster } from "./import-roster";
 
 import { EntryPersonCard } from "./entry-person";
 import { quoteDojoEntryAction, submitDojoEntryAction } from "./entry-actions";
@@ -65,12 +68,39 @@ export interface EntryViewConfig extends Omit<ParticipantFormConfig, "hidePrices
 
 export function EntryView({
   config,
+  audience = "rep",
+  submitBatch,
+  method,
+  eventName,
   waiverMode,
   windowLabel,
   maxPerBatch,
   problems: blocking,
 }: {
   config: EntryViewConfig;
+  /**
+   * Who is looking at this screen.
+   *
+   * Only wording. Both audiences submit the same batch through the same
+   * `enterDojoBatch`, and an organizer is doing the club's action openly rather
+   * than a privileged version of it — so a second component would have been two
+   * implementations of one rule, which is how the two would come to disagree
+   * about what a complete entry is.
+   */
+  audience?: "rep" | "organizer";
+  /**
+   * How the batch is sent. Absent means the rep's own action.
+   *
+   * The organizer's differs only in its guard and in whose name lands in the
+   * audit entry; everything it writes is identical.
+   */
+  submitBatch?: (
+    payload: unknown[]
+  ) => Promise<{ ok: true; value: DojoEntryResult } | { ok: false; error: string }>;
+  /** Whether this event takes a file or typed cards — never both. */
+  method: DojoEntryMethod;
+  /** Named in the template, so a rep with two events' files can tell them apart. */
+  eventName: string;
   waiverMode: DojoEntryWaiver;
   /** Null when nothing is open — the screen reads, and refuses to submit. */
   windowLabel: string | null;
@@ -79,7 +109,16 @@ export function EntryView({
   problems: string[];
 }) {
   const router = useRouter();
-  const [people, setPeople] = React.useState<ParticipantDraft[]>(() => [blankParticipant()]);
+  /*
+   * Empty on a spreadsheet event, one blank card otherwise.
+   *
+   * Hand-adding is closed there, so a starting card is one nobody can add to
+   * and nobody can complete — it simply blocks the submit until it is deleted,
+   * which is a puzzle rather than a prompt. The file is the way people arrive.
+   */
+  const [people, setPeople] = React.useState<ParticipantDraft[]>(() =>
+    method === "spreadsheet" ? [] : [blankParticipant()]
+  );
   const [papers, setPapers] = React.useState<Record<string, PaperWaiverDraft>>({});
   const [openKey, setOpenKey] = React.useState<string | null>(() => people[0]?.key ?? null);
   /**
@@ -119,6 +158,28 @@ export function EntryView({
    * failure this argument exists to prevent — the public form makes the same
    * note for the same reason.
    */
+  /**
+   * What the file's words are resolved against — the event's own days, ages,
+   * meals and divisions.
+   *
+   * Built from `config`, so a file saying "Saturday lunch" or "18 and over"
+   * matches what this event actually offers rather than a list the importer
+   * carries around separately.
+   */
+  const importVocabulary = React.useMemo(
+    () => ({
+      ageOptions: config.ageOptions.map((a) => ({ id: a.id, label: a.label })),
+      days: config.days.map((d) => ({ id: d.id, label: d.label || d.id })),
+      meals: config.mealItems.map((item) => ({
+        priceItemId: item.id,
+        label: item.label,
+        options: (item.options ?? []).map((o) => ({ id: o.id, label: o.label })),
+      })),
+      divisions: config.divisions.map((d) => ({ id: d.id, name: d.name })),
+    }),
+    [config.ageOptions, config.days, config.mealItems, config.divisions]
+  );
+
   const optionsFor = (draft: ParticipantDraft): SubmissionOptions => {
     const selected = config.days.filter((d) => draft.dayIds.includes(d.id));
     const entersTournament = selected.some((d) => d.kind === "tournament");
@@ -163,7 +224,10 @@ export function EntryView({
   };
 
   const incomplete = people.filter((p) => missingFor(p).length > 0);
-  const ready = blocking.length === 0 && incomplete.length === 0;
+  // `people.length` is not redundant: a spreadsheet event starts with no cards,
+  // and an empty list has nothing incomplete in it — so without this the submit
+  // would be enabled with nobody to enter.
+  const ready = people.length > 0 && blocking.length === 0 && incomplete.length === 0;
 
   /**
    * Re-price whenever an answer that moves the total changes.
@@ -223,7 +287,9 @@ export function EntryView({
     const payload = people.map((p) =>
       toDojoEntry(p, optionsFor(p), waiverMode === "paper" ? paperFor(p.key) : undefined)
     );
-    const result = await submitDojoEntryAction(payload);
+    const result = submitBatch
+      ? await submitBatch(payload)
+      : await submitDojoEntryAction(payload);
     setSaving(false);
 
     if (!result.ok) {
@@ -260,8 +326,17 @@ export function EntryView({
 
   return (
     <div className="space-y-4">
-      <StepHeading title="Enter your members">
+      <StepHeading
+        title={audience === "organizer" ? "Enter this club's members" : "Enter your members"}
+      >
         {waiverModeNote(waiverMode)}
+        {audience === "organizer" && (
+          <>
+            {" "}
+            You are entering these on the club&rsquo;s behalf; the changelog will
+            record that it was you.
+          </>
+        )}
       </StepHeading>
 
       {blocking.length > 0 && (
@@ -288,7 +363,13 @@ export function EntryView({
           paper={paperFor(draft.key)}
           open={openKey === draft.key}
           missing={missingFor(draft)}
-          removable={people.length > 1}
+          /*
+           * The last card can go on a spreadsheet event: re-importing is always
+           * available there, so nothing is lost. On a form event it stays, since
+           * removing the only card would leave nothing to type into and no way
+           * back except reloading.
+           */
+          removable={people.length > 1 || method === "spreadsheet"}
           onOpenChange={(open) => setOpenKey(open ? draft.key : null)}
           onChange={(next) =>
             setPeople((list) => list.map((p) => (p.key === draft.key ? next : p)))
@@ -304,8 +385,53 @@ export function EntryView({
         />
       ))}
 
-      <div className="rounded-lg border border-dashed p-4 text-center">
-        {people.length >= maxPerBatch ? (
+      <div className="space-y-4 rounded-lg border border-dashed p-4 text-center">
+        {/*
+          Below the cards rather than above them, so the screen still opens on
+          "enter a person" — importing is the shortcut for a rep who has a file,
+          not the thing every rep is asked to do first.
+        */}
+        {method === "spreadsheet" && (
+        <ImportRoster
+          vocabulary={importVocabulary}
+          eventName={eventName}
+          collect={config.collect}
+          room={maxPerBatch - people.length}
+          onImport={({ drafts, dropped, needingAttention }) => {
+            if (!drafts.length) {
+              toast.error("No rows in that file could be read as a person.");
+              return;
+            }
+            // Appended. A rep who typed four people and then remembered the
+            // file must not lose the four.
+            setPeople((list) => [...list, ...drafts]);
+            // Opened on the first imported card, because the first thing to do
+            // with an import is look at one.
+            setOpenKey(drafts[0].key);
+
+            const parts = [`${drafts.length} added from the file`];
+            if (needingAttention) parts.push(`${needingAttention} needs checking`);
+            if (dropped) parts.push(`${dropped} did not fit this batch of ${maxPerBatch}`);
+            const message = parts.join(" — ");
+            if (needingAttention || dropped) toast.warning(message, { duration: 10_000 });
+            else toast.success(message);
+          }}
+        />
+        )}
+
+        {/*
+          Hand-adding is closed on a spreadsheet event, which is the whole point
+          of the setting: a club that both types people in and sends a file has
+          entered somebody twice, and nothing here can tell which copy is real.
+          Correcting an imported card stays open — a row that cannot be fixed is
+          a row that cannot be entered.
+        */}
+        {method === "spreadsheet" ? (
+          <p className="text-xs text-muted-foreground">
+            This event takes a file rather than typed entries. Upload yours above,
+            then check the cards it makes before entering them.
+          </p>
+        ) : people.length >= maxPerBatch ? (
           <p className="text-xs text-muted-foreground">
             {maxPerBatch} people at a time. Submit these and enter the rest in a second batch —
             each one is its own cart, so nothing is lost.

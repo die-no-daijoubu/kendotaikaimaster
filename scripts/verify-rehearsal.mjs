@@ -429,8 +429,21 @@ check("Every path that creates a real registration shares one set of rules", () 
   // was corrected — and the disagreement would be silent, because each path has
   // its own tests passing against its own copy.
   const create = code("lib/registration.ts");
-  const dojo = code("lib/dojo-portal-writes/entries.ts");
-  for (const [name, src] of [["createRegistrationCart", create], ["createDojoEntry", dojo]]) {
+  /*
+   * The dojo path's own write lives in `lib/dojo-batch.ts`, not in
+   * `lib/dojo-portal-writes/entries.ts`, since an organizer gained the ability
+   * to enter a roster *for* a club — see the note there. `createDojoEntry` is
+   * now a guard and a delegation, so the rules are checked where they are
+   * actually applied, and the delegation itself is asserted below so this
+   * cannot start passing because the two drifted apart.
+   */
+  const dojo = code("lib/dojo-batch.ts");
+  const portal = code("lib/dojo-portal-writes/entries.ts");
+  assert.ok(
+    /enterDojoBatch\(/.test(portal),
+    "createDojoEntry no longer delegates to the shared batch write"
+  );
+  for (const [name, src] of [["createRegistrationCart", create], ["enterDojoBatch", dojo]]) {
     assert.ok(/buildRegistration\(/.test(src), `${name} does not go through buildRegistration`);
     assert.ok(
       !/admitToShinsa\(/.test(src),

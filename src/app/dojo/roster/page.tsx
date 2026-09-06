@@ -7,7 +7,7 @@ import { getPastRosters, getPortalView } from "@/lib/dojo-portal";
 import { getDojoEntryContext } from "@/lib/dojo-portal-writes";
 import { getDojoAccess } from "@/lib/dojo-session";
 import { collectionPolicy } from "@/lib/collection-policy";
-import { dojoEntryAllowed } from "@/lib/dojo-entry";
+import { dojoEntryMethod, dojoEntryAllowed } from "@/lib/dojo-entry";
 import { shinsaOffer } from "@/lib/shinsa";
 import { getDivisions, getPricing, getSettings } from "@/lib/tournament";
 import { viewAsDojoId } from "@/lib/view-as-session";
@@ -173,6 +173,13 @@ async function entryProps(year: string) {
 
   return {
     config,
+    /*
+     * Read from the settings rather than carried in the portal context, for
+     * the same reason `dojoEntryAllowed` is: the tab and the write must not be
+     * able to disagree about what this event accepts.
+     */
+    method: dojoEntryMethod(settings.dojoEntryMethod),
+    eventName: BRAND.longName,
     waiverMode: context.value.waiverMode,
     windowLabel: context.value.windowLabel,
     maxPerBatch: context.value.maxPerBatch,

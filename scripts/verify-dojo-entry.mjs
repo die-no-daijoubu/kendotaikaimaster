@@ -413,17 +413,41 @@ check("the builder refuses a cart priced outside every window", () => {
 check("the write takes its dojo from the session and never from its input", () => {
   const src = code("lib/dojo-portal-writes/entries.ts");
   assert.ok(/requireDojoWrite\(\)/.test(src), "createDojoEntry is not write-guarded");
-  assert.ok(/dojoId,\n/.test(src), "the dojo is not stamped from the guard");
-  // No parameter anywhere in the file names a dojo. The portal's whole security
-  // model is that no function here accepts one.
+  /*
+   * **No parameter in this file names a dojo**, which is the portal's whole
+   * security model: every write here re-derives the club from the rep's
+   * session, so a rep cannot enter another club's people by posting an id.
+   *
+   * The batch itself moved to `lib/dojo-batch.ts` when an organizer gained the
+   * ability to enter a roster *for* a club. That function does take a dojo,
+   * deliberately, behind `requireAdmin()`. It was moved rather than left here
+   * precisely so this assertion keeps meaning what it says — the rule was not
+   * widened to fit a new caller.
+   */
   assert.ok(
     !/dojoId\s*[:?]\s*(unknown|string)/.test(src),
-    "a function in the dojo-entry write accepts a dojo id"
+    "a function in the portal's write accepts a dojo id"
+  );
+  assert.ok(
+    /enterDojoBatch\(\{\s*\.\.\.guard\.value/.test(src),
+    "the portal's write does not hand the guard's own session to the batch"
+  );
+});
+
+check("the shared batch takes a dojo only behind an explicit admin guard", () => {
+  const src = code("lib/dojo-batch.ts");
+  // It does take one — that is what it is for — so what matters is that the
+  // organizer's entry point cannot be reached without `requireAdmin`, and that
+  // the log records which kind of actor made the batch.
+  assert.ok(/requireAdmin\(\)/.test(src), "the organizer's batch entry is not admin-guarded");
+  assert.ok(
+    /actorKind:\s*actor\.actorKind/.test(src),
+    "the audit entry does not record which kind of actor made the batch"
   );
 });
 
 check("the write reads the waiver policy from settings and never from the wire", () => {
-  const src = code("lib/dojo-portal-writes/entries.ts");
+  const src = code("lib/dojo-batch.ts");
   assert.ok(
     /dojoEntryWaiver\(settings\.dojoEntryWaiver\)/.test(src),
     "the waiver mode is not read from the settings document"
@@ -435,7 +459,7 @@ check("the write reads the waiver policy from settings and never from the wire",
 });
 
 check("the write prices against the server's own date, with no window argument", () => {
-  const src = code("lib/dojo-portal-writes/entries.ts");
+  const src = code("lib/dojo-batch.ts");
   assert.ok(/const date = today\(\);/.test(src), "the batch is not priced against today");
   assert.ok(!/asWindowId/.test(src), "createDojoEntry accepts a window");
 });

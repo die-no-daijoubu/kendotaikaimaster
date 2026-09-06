@@ -306,6 +306,14 @@ export const taikaiConfigSchema = z
     dojoEntryWaiver: z.enum(["electronic", "paper"]).optional(),
 
     /**
+     * How a club hands its members over — see `DojoEntryMethod`.
+     *
+     * Exclusive with itself by construction: an event is one or the other, so a
+     * club cannot both type people in and send a file for the same people.
+     */
+    dojoEntryMethod: z.enum(["form", "spreadsheet"]).optional(),
+
+    /**
      * Divisions as **rules**, never as hand-written division objects.
      *
      * A division carries match formats, shiai timing, eligibility bands and
@@ -424,6 +432,7 @@ export function applyConfig(defaults: SeedInputs, config: TaikaiConfig): SeedInp
   if (config.collect) settings.collect = config.collect;
   if (config.registrationMode) settings.registrationMode = config.registrationMode;
   if (config.dojoEntryWaiver) settings.dojoEntryWaiver = config.dojoEntryWaiver;
+  if (config.dojoEntryMethod) settings.dojoEntryMethod = config.dojoEntryMethod;
   // Both halves or neither: one colour without the other cannot be rendered as a
   // pair, and a half-applied palette is worse than the default one.
   if (config.brand?.primary && config.brand?.accent) {
