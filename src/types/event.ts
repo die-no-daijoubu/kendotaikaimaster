@@ -306,6 +306,89 @@ export type DojoEntryWaiver = "electronic" | "paper";
  */
 export type ScoresDetail = "results" | "marks";
 
+/**
+ * The organisation-specific half of the published privacy notice.
+ *
+ * The other half — what is collected, who receives it, how long the software
+ * can hold it — is generated in `lib/privacy-notice.ts` from the same knowledge
+ * the registration form has, so the notice cannot drift from the thing it
+ * describes. This holds only what no program can decide for an organisation.
+ */
+export interface PrivacySettings {
+  /**
+   * The organisation legally answerable for this data — a club, a federation,
+   * an incorporated body. **Not the event name**: "who do I complain to" has to
+   * resolve to somebody who still exists when the tournament does not.
+   */
+  entityName?: string;
+  /** Postal address for that entity, where the law where you are expects one. */
+  entityAddress?: string;
+  /**
+   * How long signed waivers are kept, in the organisers' own words.
+   *
+   * Free text rather than a number of months, deliberately. The honest answer
+   * for a minor is conditional — in many places the period in which a claim can
+   * be brought does not begin until they turn 18 — and an integer cannot hold
+   * that. It is also the answer here most likely to have come from a lawyer or
+   * an insurer, and their words should survive into the page.
+   */
+  waiverRetention?: string;
+  /** How long the rest is kept, where the organisers have decided otherwise. */
+  generalRetention?: string;
+  /** When the notice was last reviewed, `"YYYY-MM-DD"`. */
+  lastReviewed?: string;
+}
+
+/**
+ * Which questions this event's registration form asks at all.
+ *
+ * **The cheapest privacy measure available, and the only one with no downside.**
+ * Everything else in this codebase — redaction, `year:reduce`, `auth:cleanup` —
+ * cleans up data after the fact. This is about never holding it: a field that
+ * was never asked for needs no retention policy, cannot be requested, cannot
+ * leak, and costs nothing to protect.
+ *
+ * Only the fields where the answer genuinely varies between events are here.
+ * A name and an email are what an entry *is*; a grade and a dojo are what a
+ * division is drawn from. A home address is the field nobody has been able to
+ * give a use for, and a phone number is one many events do not need.
+ *
+ * **Absent means asked**, so an existing deployment behaves exactly as it did.
+ * `lib/collection-policy.ts` resolves that and is the only place the default
+ * lives.
+ */
+export interface CollectionPolicy {
+  /** The registrant's home address. */
+  address?: boolean;
+  /** A phone number to reach them on the day. */
+  phone?: boolean;
+}
+
+/**
+ * Which questions this event's registration form asks at all.
+ *
+ * **The cheapest privacy measure available, and the only one with no downside.**
+ * Everything else in this codebase — redaction, `year:reduce`, `auth:cleanup` —
+ * cleans up data after the fact. This is about never holding it: a field that
+ * was never asked for needs no retention policy, cannot be requested, cannot
+ * leak, and costs nothing to protect.
+ *
+ * Only the fields where the answer genuinely varies between events are here.
+ * A name and an email are what an entry *is*; a grade and a dojo are what a
+ * division is drawn from. A home address is the field nobody has been able to
+ * give a use for, and a phone number is one many events do not need.
+ *
+ * **Absent means asked**, so an existing deployment behaves exactly as it did.
+ * `lib/collection-policy.ts` resolves that and is the only place the default
+ * lives.
+ */
+export interface CollectionPolicy {
+  /** The registrant's home address. */
+  address?: boolean;
+  /** A phone number to reach them on the day. */
+  phone?: boolean;
+}
+
 export type TournamentPhase =
   | "setup"
   | "registration-open"
@@ -473,6 +556,28 @@ export interface TournamentSettings {
    */
   scoresDetail?: ScoresDetail;
   contactEmail: string;
+  /**
+   * The organisation-specific half of the published privacy notice.
+   *
+   * The other half — what is collected, who receives it, what the tooling can
+   * remove — is generated from the code in `lib/privacy-notice.ts`, so it
+   * cannot drift from the form. This holds only what no program can decide:
+   * who is legally answerable, and how long waivers are kept.
+   *
+   * **Absent means the notice renders as incomplete rather than as finished.**
+   * Publishing a retention period nobody chose would be a promise made on the
+   * organisers' behalf, in public, that nothing here is keeping.
+   */
+  privacy?: PrivacySettings;
+  /**
+   * Which questions the registration form asks — see `CollectionPolicy`.
+   *
+   * Absent means all of them, which is what every event before this setting
+   * existed asked for. Turning one off removes it from the public form, the
+   * organizer's desk, the door, the dojo portal and the published privacy
+   * notice at once; `lib/collection-policy.ts` is what they all read.
+   */
+  collect?: CollectionPolicy;
   /**
    * The flyer's rules and instructions, in an organizer's own words.
    *

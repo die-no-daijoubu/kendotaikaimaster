@@ -16,6 +16,7 @@ import {
 } from "@/lib/registration-duplicates";
 import { sendCartConfirmation } from "@/lib/registration-mail";
 import { requireAdmin } from "@/lib/roles";
+import { collectionPolicy, collectionProblems } from "@/lib/collection-policy";
 import { doorQuoteSchema, doorRegistrationSchema, problems } from "@/lib/schemas";
 import { getDivisions, getPricing, getSettings } from "@/lib/tournament";
 import { WAIVER_TEXT, WAIVER_VERSION } from "@/lib/waiver";
@@ -218,6 +219,14 @@ export async function createDoorRegistration(input: unknown): Promise<DoorResult
     return { ok: false, problems: ["This year has no settings or price list."] };
   }
 
+  // The desk asks for exactly what the public form asks for. An organizer typing
+  // an entry at the door must not be able to record less than a registrant
+  // would have had to give — nor be nagged for an address this event stopped
+  // collecting.
+  const collect = collectionPolicy(settings);
+  const missing = collectionProblems(person, collect);
+  if (missing.length) return { ok: false, problems: missing };
+
   const window = settings.registrationWindows.find((w) => w.id === person.windowId);
   if (!window) return { ok: false, problems: ["That is not one of the registration windows."] };
 
@@ -378,8 +387,17 @@ export async function createDoorRegistration(input: unknown): Promise<DoorResult
     firstName: person.firstName,
     lastName: person.lastName,
     email: person.email,
-    phone: person.phone,
-    address: person.address,
+    /*
+     * Gated on the *policy*, not merely on whether a value arrived.
+     *
+     * Truthiness alone would store an address that a stale browser posted to an
+     * event which had stopped asking for one — the setting would look as though
+     * it worked while quietly doing nothing, which is the failure mode
+     * `omitUncollected` exists to prevent. Omitted rather than set to undefined,
+     * because Firestore rejects `undefined` at any depth.
+     */
+    ...(collect.phone && person.phone ? { phone: person.phone } : {}),
+    ...(collect.address && person.address ? { address: person.address } : {}),
     ...(person.gender ? { gender: person.gender } : {}),
     age,
     ...(person.dateOfBirth ? { dateOfBirth: person.dateOfBirth } : {}),

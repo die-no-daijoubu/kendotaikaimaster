@@ -7,6 +7,7 @@ import { ExternalLink, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PARTICIPATION_OPTIONS, participationProblems } from "@/lib/participation";
 import { dayItemsFor, formatCents, unitPrice } from "@/lib/pricing";
+import type { ResolvedCollectionPolicy } from "@/lib/collection-policy";
 import type {
   AgeOption,
   Division,
@@ -66,6 +67,17 @@ const GENDER_OPTIONS: { value: Gender | "none"; label: string }[] = [
 ];
 
 export interface ParticipantFormConfig {
+  /**
+   * What this event asks for — `TournamentSettings.collect`, resolved by
+   * `lib/collection-policy.ts`.
+   *
+   * A render decision only. The server re-checks it on submission for the same
+   * reason it re-checks everything else: a browser is not where a rule is
+   * enforced. What this buys is that a field the event does not collect is not
+   * *shown*, which is the whole point — an address nobody typed cannot be
+   * stored, leaked, or asked about.
+   */
+  collect: ResolvedCollectionPolicy;
   ageOptions: AgeOption[];
   ageCutoffDate: string;
   /** Only the days the active window will sell. */
@@ -264,20 +276,29 @@ export function ParticipantForm({
                 onChange={(v) => set("email", v)}
                 hint={minor ? "For a competitor under 18, use the guardian's address." : undefined}
               />
-              <TextField
-                label="Phone"
-                type="tel"
-                required
-                autoComplete="tel"
-                value={draft.phone}
-                onChange={(v) => set("phone", v)}
-              />
+              {config.collect.phone && (
+                <TextField
+                  label="Phone"
+                  type="tel"
+                  required
+                  autoComplete="tel"
+                  value={draft.phone}
+                  onChange={(v) => set("phone", v)}
+                />
+              )}
             </>
           )}
         </div>
 
 
-        {!config.inheritedFrom && (
+        {/*
+          The whole address block, or none of it.
+
+          Not field-by-field: a form asking for a city and a postcode with no
+          street above them is a worse form than either asking for an address or
+          not. `collect.address` is one switch because an address is one answer.
+        */}
+        {!config.inheritedFrom && config.collect.address && (
         <div className="grid gap-4 sm:grid-cols-2">
           {/*
             Picking a suggestion fills the city, state and ZIP below rather than

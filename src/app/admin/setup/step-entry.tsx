@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { COLLECTABLE_FIELDS } from "@/lib/collection-policy";
 import { cn } from "@/lib/utils";
 import type { SetupDraft } from "@/lib/setup/model";
 
@@ -90,6 +91,51 @@ export function EntryStep({
               <span className="mt-1 block text-xs text-muted-foreground">{m.hint}</span>
             </button>
           ))}
+        </div>
+      </section>
+
+      {/*
+        Asked here, next to "who enters", because it is the other half of the
+        same question — who is entering, and what are they being asked for.
+
+        Framed as *what to stop asking* rather than as a list of switches to
+        turn on. Every field here is on by default and the useful direction of
+        travel is off: the point of this question is to be a moment where
+        somebody says out loud what the address is for, and finds they cannot.
+      */}
+      <section className="space-y-3">
+        <div>
+          <h3 className="text-sm font-medium">What the form asks for</h3>
+          <p className="text-xs text-muted-foreground">
+            Do you need additional information outside of name, email, rank,
+            dojo, and age? Bias towards minimizing collection of personal
+            information unless needed.
+          </p>
+        </div>
+        <div className="space-y-2">
+          {COLLECTABLE_FIELDS.map((field) => {
+            // Absent means asked — the same default the server resolves, so an
+            // untouched wizard describes the behaviour every event has had.
+            const on = draft.collect?.[field.key] ?? true;
+            return (
+              <label
+                key={field.key}
+                className="flex cursor-pointer gap-3 rounded-lg border p-3 text-sm hover:bg-muted/50"
+              >
+                <Checkbox
+                  className="mt-0.5 shrink-0"
+                  checked={on}
+                  onCheckedChange={(v) =>
+                    onChange({ collect: { ...draft.collect, [field.key]: v === true } })
+                  }
+                />
+                <span>
+                  <span className="font-medium">Ask for a {field.label.toLowerCase()}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{field.hint}</span>
+                </span>
+              </label>
+            );
+          })}
         </div>
       </section>
 

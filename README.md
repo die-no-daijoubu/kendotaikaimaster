@@ -253,6 +253,19 @@ optional `wasm32-wasi` variant whose dependencies npm does not materialise into
 them as unused** without regenerating the lockfile on Linux and confirming a
 deploy still builds.
 
+## Personal data
+
+Running this means holding home addresses, dates of birth, guardians' contact
+details for minors, and signed waivers. Because every deployment is a separate
+Firebase project, that data is yours alone — and so is the responsibility for it.
+
+**[docs/DATA-RETENTION.md](docs/DATA-RETENTION.md)** is the inventory: what is
+stored and where, what survives deleting a year (Firebase Auth accounts and the
+root collections do), what leaves for a third party (the mail provider, PayPal
+and the address geocoder), what the tooling can and cannot remove, a suggested
+retention schedule, and a checklist for the week after the event. It is not
+legal advice. It is the facts your legal advice needs.
+
 ## Status and scope
 
 This runs one real tournament a year. It is shared because that problem is the

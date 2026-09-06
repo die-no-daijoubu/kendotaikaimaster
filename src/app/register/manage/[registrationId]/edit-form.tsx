@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+
+import { collectionPolicy } from "@/lib/collection-policy";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
@@ -79,6 +81,7 @@ export function EditRegistrationForm({
 
   const config: ParticipantFormConfig = React.useMemo(
     () => ({
+      collect: collectionPolicy(settings),
       ageOptions: settings.ageOptions,
       ageCutoffDate: settings.ageCutoffDate,
       days,
@@ -105,12 +108,12 @@ export function EditRegistrationForm({
       activeWindow.mealsEnabled,
       dayItems,
       days,
+      // As above: the collection policy is derived from the whole document.
+      settings,
       divisions,
       isHostDojo,
       mealItems,
       registration.meals.length,
-      settings.ageCutoffDate,
-      settings.ageOptions,
       shinsa,
       shinsaItems,
     ]

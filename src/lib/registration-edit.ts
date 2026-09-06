@@ -28,6 +28,7 @@ import {
   pricingWindow,
 } from "@/lib/registration-changes";
 import { activeWindow } from "@/lib/registration-window";
+import { collectionPolicy, collectionProblems } from "@/lib/collection-policy";
 import { problems, registrationEditSchema } from "@/lib/schemas";
 import { admitToShinsa, type ShinsaAnswers } from "@/lib/shinsa";
 import { removeFromTeamInBatch } from "@/lib/teams";
@@ -183,8 +184,9 @@ export interface ChangeFields {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string;
-  address: Registration["address"];
+  /** Both absent when the event does not ask — see `lib/collection-policy.ts`. */
+  phone?: string;
+  address?: Registration["address"];
   gender?: Registration["gender"];
   ageOptionId: string;
   dateOfBirth?: string;
@@ -295,6 +297,16 @@ export async function applyRegistrationChange(
       ...(policy.requireOpenWindow ? {} : { overridable: true }),
     };
   }
+
+  /*
+   * Checked here, in the shared path, so the registrant's own edit and the
+   * organizer's desk cannot disagree about what this event asks for. Both
+   * arrive through `applyRegistrationChange`, and putting it in either caller
+   * would leave the other able to save an entry the other could not.
+   */
+  const collect = collectionPolicy(settings);
+  const missingFields = collectionProblems(fields, collect);
+  if (missingFields.length) return fail(...missingFields);
 
   const age = resolveAge(settings, fields.ageOptionId);
   if (!age) return fail("That age is not one of the choices offered.");
@@ -458,8 +470,8 @@ export async function applyRegistrationChange(
     firstName: fields.firstName,
     lastName: fields.lastName,
     email: fields.email,
-    phone: fields.phone,
-    address: fields.address,
+    ...(collect.phone ? { phone: fields.phone } : {}),
+    ...(collect.address ? { address: fields.address } : {}),
     ...(fields.gender ? { gender: fields.gender } : {}),
     age,
     ...(fields.dateOfBirth ? { dateOfBirth: fields.dateOfBirth } : {}),
@@ -539,6 +551,24 @@ export async function applyRegistrationChange(
 
   try {
     const batch = root.firestore.batch();
+    /*
+     * Removed, not merely left unset.
+     *
+     * `after` is spread from `before`, so an event that switches a field off
+     * mid-season would otherwise carry every existing address forward for ever:
+     * it would survive every later edit precisely *because* nobody was editing
+     * it. Deleting the key is what makes turning the setting off reach the
+     * entries that already exist, and this is a whole-document `set`, so an
+     * absent key is an absent field.
+     *
+     * `delete` rather than assigning `undefined`, because this repository's
+     * rule is to omit rather than to set undefined — `ignoreUndefinedProperties`
+     * would in fact strip it, and a rule that only holds while a global setting
+     * stays switched on is not one worth relying on.
+     */
+    if (!collect.phone) delete after.phone;
+    if (!collect.address) delete after.address;
+
     batch.set(root.collection("registrations").doc(registrationId), after);
 
     if (leavesTeam && before.teamId) {
@@ -773,8 +803,11 @@ export function describeChanges(
   };
   const rankLabel = (r: Registration["rank"]) =>
     [r.title, RANK_LABEL[r.grade]].filter(Boolean).join(" ");
-  const addressLabel = (a: Registration["address"]) =>
-    [a.street1, a.street2, a.city, a.state, a.postalCode, a.country].filter(Boolean).join(", ");
+  // Absent where the event does not ask for one, so the diff reports the field
+  // as "none" on both sides and `compare` drops it rather than reporting a
+  // change from nothing to nothing.
+  const addressLabel = (a: Registration["address"] | undefined) =>
+    a ? [a.street1, a.street2, a.city, a.state, a.postalCode, a.country].filter(Boolean).join(", ") : "";
 
   const changes: FieldChange[] = [];
   const compare = (field: string, from: string, to: string) => {
@@ -783,7 +816,7 @@ export function describeChanges(
 
   compare("Name", `${before.firstName} ${before.lastName}`.trim(), `${after.firstName} ${after.lastName}`.trim());
   compare("Email", before.email, after.email);
-  compare("Phone", before.phone, after.phone);
+  compare("Phone", before.phone ?? "", after.phone ?? "");
   compare("Address", addressLabel(before.address), addressLabel(after.address));
   compare("Age", before.age.label, after.age.label);
   compare("Rank", rankLabel(before.rank), rankLabel(after.rank));

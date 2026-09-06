@@ -134,6 +134,8 @@ export function EntryView({
     } as Parameters<typeof evaluateDivisions>[1];
 
     return {
+      // The rep is held to what the event asks for, exactly as a registrant is.
+      collect: config.collect,
       ageOptions: config.ageOptions,
       ageCutoffDate: config.ageCutoffDate,
       // A rep is not answering the host dojo's volunteer questions on somebody

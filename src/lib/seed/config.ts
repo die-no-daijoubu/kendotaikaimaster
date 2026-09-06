@@ -250,6 +250,48 @@ export const taikaiConfigSchema = z
      * permission and payment story; recording the answer now means the app does
      * not have to guess later. See `docs/DESIGN-SETUP-WIZARD.md`.
      */
+    /**
+     * The organisation-specific half of the published privacy notice.
+     *
+     * Here rather than under `event` because it answers a different question.
+     * `event.organiser` is who is *putting on* the tournament and goes on the
+     * flyer; this is who is legally answerable for the personal data, which
+     * outlives the tournament and may not be the same body — a club running an
+     * event under a federation's insurance is the ordinary case.
+     *
+     * Every field optional, and an unanswered one is reported by `/privacy` on
+     * the page rather than filled in with something plausible. See
+     * `lib/privacy-notice.ts` for why that refusal is the point.
+     */
+    privacy: z
+      .object({
+        entityName: blankIsAbsent(z.string().min(1).max(160).optional()),
+        entityAddress: blankIsAbsent(z.string().min(1).max(300).optional()),
+        /**
+         * Free text, never a number of months. The honest answer for a minor is
+         * conditional on their age, and it is the answer most likely to have
+         * come from a lawyer or an insurer — whose words should survive into
+         * the page rather than being rounded to an integer.
+         */
+        waiverRetention: blankIsAbsent(z.string().min(1).max(300).optional()),
+        generalRetention: blankIsAbsent(z.string().min(1).max(300).optional()),
+        lastReviewed: blankIsAbsent(z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()),
+      })
+      .optional(),
+
+    /**
+     * Which questions the registration form asks — see `CollectionPolicy`.
+     *
+     * Omit the block, or omit a key, to keep asking: the default has to
+     * reproduce what every event before this setting existed did.
+     */
+    collect: z
+      .object({
+        address: z.boolean().optional(),
+        phone: z.boolean().optional(),
+      })
+      .optional(),
+
     registrationMode: z.enum(["individual", "dojo", "both"]).optional(),
 
     /**
@@ -373,6 +415,13 @@ export function applyConfig(defaults: SeedInputs, config: TaikaiConfig): SeedInp
   if (config.courts) settings.courts = config.courts;
   if (config.hostDojoIds) settings.hostDojoIds = config.hostDojoIds;
   if (config.registrationWindows) settings.registrationWindows = config.registrationWindows;
+  // Only when something was actually answered. Writing an empty object would
+  // make `settings.privacy` present and every field inside it undefined, which
+  // Firestore rejects and which `/privacy` would read as "configured" anyway.
+  if (config.privacy && Object.values(config.privacy).some((v) => v != null)) {
+    settings.privacy = config.privacy;
+  }
+  if (config.collect) settings.collect = config.collect;
   if (config.registrationMode) settings.registrationMode = config.registrationMode;
   if (config.dojoEntryWaiver) settings.dojoEntryWaiver = config.dojoEntryWaiver;
   // Both halves or neither: one colour without the other cannot be rendered as a

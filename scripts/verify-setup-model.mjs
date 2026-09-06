@@ -443,6 +443,68 @@ check("checks that could not be built offer nothing", () => {
 
 // ── Report ──────────────────────────────────────────────────────────────────
 
+check("the event step warns about an unfinished privacy notice, never blocks", () => {
+  // An organizer setting up in July cannot have their insurer's answer that
+  // afternoon, and a wizard that refuses to continue is one nobody finishes.
+  // But `/privacy` publishes either way, so the question is already visible to
+  // registrants — this only tells the organizer what their own site says.
+  const draft = {
+    event: {
+      name: "Taikai",
+      longName: "Taikai Kendo Seminar",
+      organiser: "Springfield Kendo Club",
+      contactEmail: "a@example.org",
+    },
+  };
+  const state = stepState("event", draft);
+  // Asserted against the *notice*, not against an empty problem list: the step
+  // has other requirements, and a test that demanded no problems at all would
+  // break the next time one is added and say nothing about privacy when it did.
+  assert.deepEqual(
+    state.problems.filter((p) => /privacy|notice|waiver|answerable/i.test(p)),
+    [],
+    "an unfinished notice must not block the step"
+  );
+  assert.ok(
+    state.warnings.some((w) => w.toLowerCase().includes("privacy notice is unfinished")),
+    "no warning about the unfinished notice"
+  );
+});
+
+check("answering the privacy questions clears the warning", () => {
+  const draft = {
+    event: {
+      name: "Taikai",
+      longName: "Taikai Kendo Seminar",
+      organiser: "Springfield Kendo Club",
+      contactEmail: "a@example.org",
+    },
+    privacy: {
+      entityName: "Springfield Kendo Club",
+      waiverRetention: "Until the participant turns 25",
+    },
+  };
+  const state = stepState("event", draft);
+  assert.ok(!state.warnings.some((w) => w.toLowerCase().includes("privacy notice")));
+});
+
+check("an unreplaced example placeholder still warns", () => {
+  const draft = {
+    event: {
+      name: "Taikai",
+      longName: "Taikai Kendo Seminar",
+      organiser: "Springfield Kendo Club",
+      contactEmail: "a@example.org",
+    },
+    privacy: { entityName: "REPLACE ME — the organisation", waiverRetention: "REPLACE ME — ask" },
+  };
+  const state = stepState("event", draft);
+  assert.equal(
+    state.warnings.filter((w) => w.toLowerCase().includes("privacy notice")).length,
+    2
+  );
+});
+
 if (failures.length) {
   console.error(`\n${failures.length} failed:\n`);
   for (const f of failures) console.error(`  ✗ ${f}`);

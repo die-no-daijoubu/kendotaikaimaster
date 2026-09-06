@@ -11,6 +11,7 @@ import { buildRegistration, resolveAge } from "@/lib/registration-build";
 import { cartMovesWith, doorTakenBy, selectClaimable } from "@/lib/registration-claim";
 import { pricingDate } from "@/lib/registration-changes";
 import { activeWindow } from "@/lib/registration-window";
+import { collectionPolicy, collectionProblems, omitUncollected } from "@/lib/collection-policy";
 import { cartSubmissionSchema, problems, quoteSubmissionSchema } from "@/lib/schemas";
 import { getDivisions, getPricing, getSettings } from "@/lib/tournament";
 import { WAIVER_TEXT, WAIVER_VERSION } from "@/lib/waiver";
@@ -215,8 +216,23 @@ export async function createRegistrationCart(
 
   const registrations: Registration[] = [];
 
+  /*
+   * What this event actually asks for. Read once, outside the loop, because it
+   * is a property of the event and not of the person — and because a policy
+   * that could differ between two participants in one cart would be a cart
+   * priced under two sets of rules.
+   */
+  const collect = collectionPolicy(settings);
+
   for (const person of parsed.data) {
     const where = `${person.firstName} ${person.lastName}`.trim() || "this participant";
+
+    // The schema calls both fields optional because their requiredness depends
+    // on configuration it cannot see. This is where the configuration is seen.
+    const missing = collectionProblems(person, collect);
+    if (missing.length) {
+      return fail(...missing.map((m) => `${where}: ${m.toLowerCase()}`));
+    }
 
     // Checked here rather than in `buildRegistration`, because it is a rule
     // about *this* path: a minor signing their own waiver is the public form's
@@ -226,7 +242,10 @@ export async function createRegistrationCart(
       return fail(`${where} is under 18, so a parent or guardian has to sign.`);
     }
 
-    const built = buildRegistration(person, {
+    // Dropped on the way in, not merely left unvalidated. Refusing to *require*
+    // an address achieves nothing if a browser that still posts one has it
+    // written to the database anyway.
+    const built = buildRegistration(omitUncollected(person, collect), {
       year,
       settings,
       pricing,

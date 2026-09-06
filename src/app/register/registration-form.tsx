@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 
+import { collectionPolicy } from "@/lib/collection-policy";
 import { allocateMeals, type MealCandidate, type PartyMealOrder } from "@/lib/meal-allocation";
 import { evaluateDivisions } from "@/lib/eligibility";
 import { feeWaiverReason } from "@/lib/pricing";
@@ -240,6 +241,7 @@ export function RegistrationForm(props: RegistrationFormProps) {
 
   const config: ParticipantFormConfig = React.useMemo(
     () => ({
+      collect: collectionPolicy(props.settings),
       ageOptions: props.settings.ageOptions,
       ageCutoffDate: props.settings.ageCutoffDate,
       days,
@@ -268,10 +270,11 @@ export function RegistrationForm(props: RegistrationFormProps) {
       isHostDojo,
       isWaived,
       props.dayItems,
+      // `collectionPolicy` is derived from the whole settings document, so the
+      // memo has to re-run when it changes rather than only when one field does.
+      props.settings,
       props.divisions,
       props.mealItems,
-      props.settings.ageCutoffDate,
-      props.settings.ageOptions,
       props.shinsaItems,
       props.window.mealsEnabled,
       shinsa,
@@ -348,6 +351,9 @@ export function RegistrationForm(props: RegistrationFormProps) {
     ).some((r) => r.eligible);
 
   const submissionOptionsFor = (draft: ParticipantDraft, meals?: ReturnType<typeof allocateMeals>[number]) => ({
+    // The same policy the fields are drawn from, so "Continue" cannot demand a
+    // field this form has not shown.
+    collect: collectionPolicy(props.settings),
     ageOptions: props.settings.ageOptions,
     ageCutoffDate: props.settings.ageCutoffDate,
     // The table and the exam's date, so "Continue" refuses what the server

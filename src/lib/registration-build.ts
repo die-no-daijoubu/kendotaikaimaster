@@ -56,8 +56,9 @@ export interface BuildablePerson {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string;
-  address: Registration["address"];
+  /** Both absent when the event does not ask — see `lib/collection-policy.ts`. */
+  phone?: string;
+  address?: Registration["address"];
   gender?: Registration["gender"];
   ageOptionId: string;
   dateOfBirth?: DateString;
@@ -246,8 +247,11 @@ export function buildRegistration(
       firstName: person.firstName,
       lastName: person.lastName,
       email: person.email,
-      phone: person.phone,
-      address: person.address,
+      // Omitted rather than written as undefined when this event does not
+      // collect them — Firestore rejects `undefined` at any depth, and an
+      // absent key is the honest record of a question nobody was asked.
+      ...(person.phone ? { phone: person.phone } : {}),
+      ...(person.address ? { address: person.address } : {}),
       ...(person.gender ? { gender: person.gender } : {}),
       age,
       ...(person.dateOfBirth ? { dateOfBirth: person.dateOfBirth } : {}),

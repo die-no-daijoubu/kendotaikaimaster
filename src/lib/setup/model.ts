@@ -6,6 +6,7 @@ import {
   type SeedInputs,
   type TaikaiConfig,
 } from "@/lib/seed/config";
+import { unansweredQuestions } from "@/lib/privacy-notice";
 import {
   generateDivisions,
   presetById,
@@ -75,6 +76,11 @@ export const SETUP_STEPS: SetupStep[] = [
   { id: "review", label: "Review", lead: "What will be written, and what is still open." },
 ];
 
+/** "The name of…" → "the name of…", so it reads on after a colon. */
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
 /** AA for body text. The brand pair carries headings and a button label. */
 export const CONTRAST_AA = 4.5;
 
@@ -126,6 +132,24 @@ export function stepState(step: SetupStepId, draft: SetupDraft): StepState {
       }
       if (draft.event?.logoUrl && !/^https?:\/\//i.test(draft.event.logoUrl)) {
         problems.push("A logo address must start with http:// or https://.");
+      }
+
+      /*
+       * Warned, never blocked — and this is the one warning here that is not
+       * about taste.
+       *
+       * Blocking would be wrong: an organizer setting the app up in July cannot
+       * be expected to have their insurer's answer on waiver retention that
+       * afternoon, and a wizard that refuses to continue until they do is a
+       * wizard nobody finishes. But `/privacy` publishes either way, so an
+       * unanswered question is *already visible to registrants* — saying so
+       * here is only telling the organizer what their own site says.
+       *
+       * `unansweredQuestions` is the same function the page calls, so the
+       * warning and the page cannot disagree about what is still open.
+       */
+      for (const question of unansweredQuestions(draft.privacy, e.contactEmail)) {
+        warnings.push(`Your privacy notice is unfinished: ${lowerFirst(question)}`);
       }
       break;
     }

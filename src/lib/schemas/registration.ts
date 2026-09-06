@@ -155,8 +155,25 @@ const participantBase = z.object({
   firstName: nonEmpty(60, "A first name"),
   lastName: nonEmpty(60, "A last name"),
   email: z.email("That is not an email address"),
-  phone: nonEmpty(40, "A phone number"),
-  address: addressSchema,
+  /**
+   * Both structurally optional, and **required only when the event asks for
+   * them** — `TournamentSettings.collect`, enforced by `collectionProblems` in
+   * `lib/collection-policy.ts`.
+   *
+   * Not a weakening of this schema. It is the same division of labour the note
+   * at the top of this file describes for money and eligibility: a rule that
+   * depends on the event's configuration rather than on the shape of the
+   * request does not belong in a static schema, because a static schema cannot
+   * see the configuration. Every one of the six entry paths runs that check
+   * immediately after parsing.
+   */
+  phone: z.string().trim().max(40).optional(),
+  /**
+   * Optional as a whole, complete when present. Not `.partial()`: an event that
+   * asks for an address wants a usable one, and a half-filled address is the
+   * shape of a form somebody abandoned rather than a policy choice.
+   */
+  address: addressSchema.optional(),
   gender: z.enum(["man", "woman", "nonbinary", "prefer-not-to-say", "other"]).optional(),
   ageOptionId: z.string().trim().min(1, "Choose an age"),
   dateOfBirth: DATE.optional(),

@@ -1,3 +1,4 @@
+import { DEFAULT_COLLECTION, type ResolvedCollectionPolicy } from "@/lib/collection-policy";
 import { isMinor } from "@/lib/eligibility";
 import { participationOf } from "@/lib/participation";
 import type {
@@ -112,7 +113,7 @@ export function deskDraftFrom(registration: Registration): DeskDraft {
     firstName: registration.firstName,
     lastName: registration.lastName,
     email: registration.email,
-    phone: registration.phone,
+    phone: registration.phone ?? "",
 
     street1: registration.address?.street1 ?? "",
     street2: registration.address?.street2 ?? "",
@@ -200,6 +201,11 @@ export function deskMealArray(draft: DeskDraft): MealSelection[] {
 }
 
 export interface DeskOptions {
+  /**
+   * What this event asks for. Absent means everything, matching
+   * `DEFAULT_COLLECTION` — see `lib/collection-policy.ts`.
+   */
+  collect?: ResolvedCollectionPolicy;
   ageOptions: AgeOption[];
   /** Only host-dojo members are asked the volunteer questions. */
   isHostDojo: boolean;
@@ -246,20 +252,34 @@ export function deskIsMinor(options: DeskOptions, draft: DeskDraft): boolean {
  */
 export function toDeskInput(draft: DeskDraft, options: DeskOptions) {
   const minor = deskIsMinor(options, draft);
+  const collect = options.collect ?? DEFAULT_COLLECTION;
 
   return {
     firstName: trimmed(draft.firstName),
     lastName: trimmed(draft.lastName),
     email: trimmed(draft.email).toLowerCase(),
-    phone: trimmed(draft.phone),
-    address: {
-      street1: trimmed(draft.street1),
-      ...omitEmpty("street2", draft.street2),
-      city: trimmed(draft.city),
-      state: trimmed(draft.state),
-      postalCode: trimmed(draft.postalCode),
-      ...omitEmpty("country", draft.country),
-    },
+    ...(collect.phone ? { phone: trimmed(draft.phone) } : {}),
+    /*
+     * Sent only when this event collects it, and only when there is something
+     * to send.
+     *
+     * `addressSchema` refuses a half-filled address, so posting an object of
+     * empty strings from a form that never drew the fields would be refused as
+     * malformed rather than accepted as absent — which is the shape of a bug
+     * that only appears once somebody turns the setting off.
+     */
+    ...(collect.address && trimmed(draft.street1)
+      ? {
+          address: {
+            street1: trimmed(draft.street1),
+            ...omitEmpty("street2", draft.street2),
+            city: trimmed(draft.city),
+            state: trimmed(draft.state),
+            postalCode: trimmed(draft.postalCode),
+            ...omitEmpty("country", draft.country),
+          },
+        }
+      : {}),
     ...(draft.gender ? { gender: draft.gender } : {}),
     ageOptionId: draft.ageOptionId,
     ...omitEmpty("dateOfBirth", draft.dateOfBirth),
@@ -340,8 +360,14 @@ export function deskProblems(draft: DeskDraft, options: DeskOptions): string[] {
 
   if (!draft.firstName.trim() || !draft.lastName.trim()) missing.push("a full name");
   if (!/^\S+@\S+\.\S+$/.test(draft.email.trim())) missing.push("a valid email address");
-  if (!draft.phone.trim()) missing.push("a phone number");
-  if (!draft.street1.trim() || !draft.city.trim() || !draft.state.trim() || !draft.postalCode.trim()) {
+  // The desk asks for exactly what the public form asks for, no more and no
+  // less. The server re-checks with the same policy on save.
+  const collect = options.collect ?? DEFAULT_COLLECTION;
+  if (collect.phone && !draft.phone.trim()) missing.push("a phone number");
+  if (
+    collect.address &&
+    (!draft.street1.trim() || !draft.city.trim() || !draft.state.trim() || !draft.postalCode.trim())
+  ) {
     missing.push("a full address");
   }
   if (!draft.dojoId.trim()) missing.push("a dojo");

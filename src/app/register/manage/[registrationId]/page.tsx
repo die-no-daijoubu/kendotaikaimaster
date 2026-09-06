@@ -129,7 +129,7 @@ function ReadOnly({
     ["Age", registration.age.label],
     ["Rank", [registration.rank.title, registration.rank.grade].filter(Boolean).join(" ")],
     ["Email", registration.email],
-    ["Phone", registration.phone],
+    ["Phone", registration.phone ?? "—"],
     ["Total", formatCents(registration.subtotalCents)],
   ];
 

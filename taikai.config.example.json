@@ -11,6 +11,21 @@
     "tournamentNumber": 15,
     "seminarNumber": 15
   },
+  "collect": {
+    "_comment": "Which questions the registration form asks. Leave a key out to keep asking it. The cheapest privacy measure there is: a field you never collect cannot leak, needs no retention policy, and nobody can ask you to delete it.",
+    "address": true,
+    "phone": true
+  },
+
+  "privacy": {
+    "_comment": "Published at /privacy. REPLACE EVERY VALUE HERE. Until you do, the page tells your registrants the notice is unfinished — which is deliberate, and better than publishing a promise nobody made.",
+    "entityName": "REPLACE ME — the organisation legally answerable for registrants' data. Not the event's name: somebody must still exist to answer when the tournament is over.",
+    "entityAddress": "REPLACE ME — postal address for that organisation, if the law where you are expects one. Delete this line if it does not.",
+    "waiverRetention": "REPLACE ME — how long you keep signed waivers. Ask a lawyer or your insurer, and ask specifically about waivers signed for children: in many places the period in which a claim can be brought does not begin until the child turns 18. Write their answer here in plain words.",
+    "generalRetention": "About six months after the event",
+    "lastReviewed": "2026-01-01"
+  },
+
   "brand": {
     "primary": "#1b2a5e",
     "accent": "#dbc184"

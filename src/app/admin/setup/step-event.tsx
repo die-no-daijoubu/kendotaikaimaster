@@ -8,7 +8,7 @@ import { CONTRAST_AA, type SetupDraft } from "@/lib/setup/model";
 import { Field, TextField } from "./fields";
 
 /**
- * Who the event is, and what colour it is.
+ * Who the event is, who is answerable for its data, and what colour it is.
  *
  * The colours are here rather than in a settings screen because this is the
  * step that makes the app feel like theirs, and an organizer who has just typed
@@ -25,6 +25,10 @@ export function EventStep({
   const brand = draft.brand ?? {};
   const set = (patch: Partial<NonNullable<SetupDraft["event"]>>) =>
     onChange({ event: { ...e, ...patch } });
+
+  const privacy = draft.privacy ?? {};
+  const setPrivacy = (patch: Partial<NonNullable<SetupDraft["privacy"]>>) =>
+    onChange({ privacy: { ...privacy, ...patch } });
 
   const ratio =
     brand.primary && brand.accent ? contrastRatio(brand.primary, brand.accent) : null;
@@ -102,6 +106,52 @@ export function EventStep({
           type="number"
           value={e.tournamentNumber != null ? String(e.tournamentNumber) : ""}
           onChange={(v) => set({ tournamentNumber: v ? Number(v) : undefined })}
+        />
+      </div>
+
+      {/*
+        On this step because it answers the same question the fields above do —
+        who is this? — and because `entityName` is the one people get wrong when
+        it is asked anywhere else: the organisation legally answerable for
+        registrants' data outlives the tournament and is often not the body whose
+        name goes on the flyer. Asking it three fields below "Organised by" is
+        what makes the difference visible.
+
+        Unanswered is a working state. `/privacy` publishes either way and states
+        its own gaps, which is the point — see `lib/privacy-notice.ts`.
+      */}
+      <div className="space-y-4 rounded-lg border bg-card p-4">
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Your privacy notice</p>
+          <p className="text-xs text-muted-foreground">
+            Published at <span className="font-mono">/privacy</span> and linked from the
+            last step of the registration form. Everything else on that page —
+            what you collect, who receives it, how to have it removed — is
+            written for you. These two are the parts no software can answer.
+            Until they are filled in, the page tells your registrants that the
+            notice is unfinished.
+          </p>
+        </div>
+        <TextField
+          label="Legally answerable organisation"
+          hint="Not the event's name. Somebody must still exist to answer a question once the tournament is over — often the club or federation rather than the taikai."
+          value={privacy.entityName ?? ""}
+          placeholder="Springfield Kendo Federation"
+          onChange={(v) => setPrivacy({ entityName: v })}
+        />
+        <TextField
+          label="How long you keep signed waivers"
+          hint="In your own words, not a number of months. Worth asking a lawyer or your insurer — and asking specifically about waivers signed for children, because in many places the period in which a claim can be brought does not begin until the child turns 18."
+          value={privacy.waiverRetention ?? ""}
+          placeholder="Until the participant turns 25, or seven years, whichever is later"
+          onChange={(v) => setPrivacy({ waiverRetention: v })}
+        />
+        <TextField
+          label="Postal address"
+          hint="Optional. Some places require one on a privacy notice."
+          value={privacy.entityAddress ?? ""}
+          placeholder="100 Example Road, Springfield"
+          onChange={(v) => setPrivacy({ entityAddress: v })}
         />
       </div>
 

@@ -1,3 +1,4 @@
+import { DEFAULT_COLLECTION, type ResolvedCollectionPolicy } from "@/lib/collection-policy";
 import { LABELS } from "@/lib/branding";
 import { ageMismatch, isMinor } from "@/lib/eligibility";
 import { checkShinsaEligibility } from "@/lib/shinsa";
@@ -420,6 +421,13 @@ export function toQuote(
 }
 
 export interface SubmissionOptions {
+  /**
+   * What this event asks for. Optional, and **absent means everything** — the
+   * same default `lib/collection-policy.ts` resolves, restated here only so an
+   * older caller that has not been updated keeps refusing an empty address
+   * rather than silently accepting one.
+   */
+  collect?: ResolvedCollectionPolicy;
   ageOptions: AgeOption[];
   /**
    * The date the age question is asked "as of".
@@ -643,8 +651,15 @@ export function detailProblems(
 
   if (!draft.firstName.trim() || !draft.lastName.trim()) missing.push("a full name");
   if (!/^\S+@\S+\.\S+$/.test(draft.email.trim())) missing.push("a valid email address");
-  if (!draft.phone.trim()) missing.push("a phone number");
-  if (!draft.street1.trim() || !draft.city.trim() || !draft.state.trim() || !draft.postalCode.trim()) {
+  // Asked only where the event asks. The server re-checks with the same policy
+  // — `collectionProblems` — so this is about not demanding a field the form
+  // has not drawn, never about what is ultimately allowed through.
+  const collect = options.collect ?? DEFAULT_COLLECTION;
+  if (collect.phone && !draft.phone.trim()) missing.push("a phone number");
+  if (
+    collect.address &&
+    (!draft.street1.trim() || !draft.city.trim() || !draft.state.trim() || !draft.postalCode.trim())
+  ) {
     missing.push("a full address");
   }
   if (!draft.ageOptionId) missing.push("an age");
@@ -837,14 +852,14 @@ export function fromRegistration(registration: Registration): ParticipantDraft {
     firstName: registration.firstName,
     lastName: registration.lastName,
     email: registration.email,
-    phone: registration.phone,
+    phone: registration.phone ?? "",
 
-    street1: registration.address.street1 ?? "",
-    street2: registration.address.street2 ?? "",
-    city: registration.address.city ?? "",
-    state: registration.address.state ?? "",
-    postalCode: registration.address.postalCode ?? "",
-    country: registration.address.country ?? "",
+    street1: registration.address?.street1 ?? "",
+    street2: registration.address?.street2 ?? "",
+    city: registration.address?.city ?? "",
+    state: registration.address?.state ?? "",
+    postalCode: registration.address?.postalCode ?? "",
+    country: registration.address?.country ?? "",
 
     gender: registration.gender ?? "",
     ageOptionId: registration.age.optionId,

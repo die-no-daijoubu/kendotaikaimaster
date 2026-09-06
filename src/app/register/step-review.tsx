@@ -238,6 +238,26 @@ export function ReviewStep({
 
       <Problems problems={problems} />
 
+      {/*
+        On the last step, beside the button that submits it — not in a footer.
+        The point of a privacy notice is that somebody can read it *before*
+        handing over an address and a child's date of birth, and a link in the
+        chrome of every page is one nobody reads at the moment it matters.
+      */}
+      <p className="text-xs text-muted-foreground">
+        What happens to the details you have entered — what is kept, for how
+        long, who else receives it, and how to have it removed — is set out in{" "}
+        <a
+          className="underline underline-offset-4"
+          href="/privacy"
+          target="_blank"
+          rel="noreferrer"
+        >
+          our privacy notice
+        </a>
+        . It opens in a new tab, so you will not lose this form.
+      </p>
+
       <div className="flex items-center justify-between gap-3">
         <Button variant="ghost" onClick={onBack} disabled={busy}>
           <ArrowLeft className="size-4" />

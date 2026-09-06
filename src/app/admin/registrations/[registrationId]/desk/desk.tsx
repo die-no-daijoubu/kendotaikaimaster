@@ -23,6 +23,7 @@ import { DayVariants } from "@/components/admin/day-variants";
 import { divisionHold, PARTICIPATION_OPTIONS, participationWarnings } from "@/lib/participation";
 import { formatCents } from "@/lib/pricing";
 import { ADMIN_LATITUDE_NOTE } from "@/lib/registration-changes";
+import { collectionPolicy } from "@/lib/collection-policy";
 import { shinsaOffer } from "@/lib/shinsa";
 import type { DeskContext } from "@/lib/registration-desk";
 import { ROLE_LABEL } from "@/lib/roles-client";
@@ -33,6 +34,7 @@ import { DivisionPicker, MealsField, TeamAssignment } from "./fields";
 import { MoneyPanel } from "./money";
 import { ShinsaPanel } from "./shinsa-panel";
 import { Header, HistoryPanel } from "./panels";
+import { RedactionPanel } from "./redaction-panel";
 
 /**
  * The organizer's desk for one person.
@@ -123,14 +125,22 @@ export function RegistrationDesk({
 
   /** One answer to "does this event examine", shared with the public form. */
   const shinsa = React.useMemo(() => shinsaOffer(settings), [settings]);
+  /*
+   * What this event asks for. The desk draws the same fields the public form
+   * does — an organizer typing an entry must not be able to record less than a
+   * registrant would have had to give, nor be shown a box for an address this
+   * event stopped collecting.
+   */
+  const collect = React.useMemo(() => collectionPolicy(settings), [settings]);
 
   const options = React.useMemo(
     () => ({
+      collect,
       ageOptions: settings.ageOptions,
       isHostDojo: settings.hostDojoIds.includes(registration.dojoId),
       shinsaOffered: Boolean(shinsa),
     }),
-    [registration.dojoId, settings.ageOptions, settings.hostDojoIds, shinsa]
+    [collect, registration.dojoId, settings.ageOptions, settings.hostDojoIds, shinsa]
   );
 
   const draft = useDraft<DeskDraft>(
@@ -390,7 +400,9 @@ export function RegistrationDesk({
                 onChange={(v) => set("lastName", v)}
               />
               <TextField label="Email" value={draft.value.email} onChange={(v) => set("email", v)} />
-              <TextField label="Phone" value={draft.value.phone} onChange={(v) => set("phone", v)} />
+              {collect.phone && (
+                <TextField label="Phone" value={draft.value.phone} onChange={(v) => set("phone", v)} />
+              )}
 
               <Choice
                 label="Dojo"
@@ -436,21 +448,26 @@ export function RegistrationDesk({
                 hint="Demographic only — divisions are chosen directly, never filtered by this."
               />
 
-              <TextField
-                label="Street"
-                value={draft.value.street1}
-                onChange={(v) => set("street1", v)}
-                className="sm:col-span-2"
-              />
-              <TextField label="City" value={draft.value.city} onChange={(v) => set("city", v)} />
-              <div className="grid grid-cols-2 gap-3">
-                <TextField label="State" value={draft.value.state} onChange={(v) => set("state", v)} />
-                <TextField
-                  label="Postal code"
-                  value={draft.value.postalCode}
-                  onChange={(v) => set("postalCode", v)}
-                />
-              </div>
+              {/* The whole block or none of it — see `participant-form.tsx`. */}
+              {collect.address && (
+                <>
+                  <TextField
+                    label="Street"
+                    value={draft.value.street1}
+                    onChange={(v) => set("street1", v)}
+                    className="sm:col-span-2"
+                  />
+                  <TextField label="City" value={draft.value.city} onChange={(v) => set("city", v)} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <TextField label="State" value={draft.value.state} onChange={(v) => set("state", v)} />
+                    <TextField
+                      label="Postal code"
+                      value={draft.value.postalCode}
+                      onChange={(v) => set("postalCode", v)}
+                    />
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -578,6 +595,18 @@ export function RegistrationDesk({
           <WithdrawPanel registration={registration} context={context} divisions={divisions} />
         </>
       )}
+
+      {/*
+        Outside the ended/live branch on purpose. The person who asks to be
+        forgotten has usually already cancelled, so putting this inside the
+        "still competing" half would hide it from exactly the entries it is
+        most often wanted on.
+
+        Shown to admins only. The action's own guard is stricter still
+        (`requireGlobalAdmin`), and re-checks server-side regardless of what
+        rendered — this only avoids offering a button that would refuse.
+      */}
+      {isAdmin && <RedactionPanel registration={registration} />}
     </div>
   );
 }

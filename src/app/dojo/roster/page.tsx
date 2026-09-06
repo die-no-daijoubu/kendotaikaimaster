@@ -6,6 +6,7 @@ import { Eye } from "lucide-react";
 import { getPastRosters, getPortalView } from "@/lib/dojo-portal";
 import { getDojoEntryContext } from "@/lib/dojo-portal-writes";
 import { getDojoAccess } from "@/lib/dojo-session";
+import { collectionPolicy } from "@/lib/collection-policy";
 import { dojoEntryAllowed } from "@/lib/dojo-entry";
 import { shinsaOffer } from "@/lib/shinsa";
 import { getDivisions, getPricing, getSettings } from "@/lib/tournament";
@@ -142,6 +143,7 @@ async function entryProps(year: string) {
   const shinsa = shinsaOffer(settings);
 
   const config: EntryViewConfig = {
+    collect: collectionPolicy(settings),
     ageOptions: settings.ageOptions,
     ageCutoffDate: settings.ageCutoffDate,
     // Only the days the open window will actually sell. With nothing open the

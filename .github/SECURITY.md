@@ -40,6 +40,10 @@ instance is yours**:
 - **Registration data is personal data**, includes minors, and in most places is
   regulated. That responsibility sits with the organisation running the
   instance, not with this project.
+  [docs/DATA-RETENTION.md](../docs/DATA-RETENTION.md) says exactly what is
+  stored, what survives deleting a year, what leaves for a third party, and what
+  the tooling cannot remove — so that whoever answers the legal question is
+  answering it about the real system.
 
 ## Scope
 

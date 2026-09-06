@@ -37,13 +37,6 @@ export const COLLECTIONS: CollectionDoc[] = [
     minimumRole: "admin",
   },
   {
-    path: "people/{personId}",
-    scope: "root",
-    summary: "Cross-year identity: rank history, past dojos, past results.",
-    note: "Admin record-keeping only. It never prefills a registration form and never drives a 'who hasn't registered' list.",
-    minimumRole: "admin",
-  },
-  {
     path: "settings/global",
     scope: "root",
     summary: "Which tournament year the app is currently operating on.",
@@ -57,10 +50,10 @@ export const COLLECTIONS: CollectionDoc[] = [
     minimumRole: "viewer",
   },
   {
-    path: "mailLog/{id}",
-    scope: "root",
+    path: "tournaments/{year}/mailLog/{id}",
+    scope: "year",
     summary: "Every email the app tried to send, with sent/error status.",
-    note: "Send failures are logged and swallowed, so a broken mail server never fails a registration. This is the only place those failures are visible.",
+    note: "Send failures are logged and swallowed, so a broken mail server never fails a registration. This is the only place those failures are visible. Inside the year — `sendMail` writes it under `tournamentRef(year)` and there is no root-level copy, so deleting a year takes the recipient addresses with it.",
     minimumRole: "admin",
   },
   {

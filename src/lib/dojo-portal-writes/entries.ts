@@ -23,6 +23,7 @@ import { isMinor as isMinorFor } from "@/lib/eligibility";
 import { buildRegistration, resolveAge } from "@/lib/registration-build";
 import { sendCartConfirmation, sendWaiverRequests } from "@/lib/registration-mail";
 import { activeWindow } from "@/lib/registration-window";
+import { collectionPolicy, collectionProblems, omitUncollected } from "@/lib/collection-policy";
 import { dojoEntrySchema, problems } from "@/lib/schemas";
 import { getDivisions, getPricing, getSettings } from "@/lib/tournament";
 import { WAIVER_TEXT, WAIVER_VERSION } from "@/lib/waiver";
@@ -152,6 +153,22 @@ export async function createDojoEntry(input: unknown): Promise<PortalResult<Dojo
   const date = today();
   const window = activeWindow(settings.registrationWindows, date);
 
+  /*
+   * A rep is held to exactly what a registrant would be. Not more — nagging a
+   * club secretary for thirty addresses this event stopped collecting is the
+   * fastest way to have them typed in wrong — and not less, because a roster
+   * entered by a club and one entered by a person have to produce the same
+   * record.
+   */
+  const collect = collectionPolicy(settings);
+  for (const person of people) {
+    const missing = collectionProblems(person, collect);
+    if (missing.length) {
+      const who = `${person.firstName} ${person.lastName}`.trim() || "one of these entries";
+      return { ok: false, error: `${who}: ${missing.join(" ").toLowerCase()}` };
+    }
+  }
+
   const structural = batchProblems({
     mode: settings.registrationMode,
     waiverMode: settings.dojoEntryWaiver,
@@ -229,7 +246,7 @@ export async function createDojoEntry(input: unknown): Promise<PortalResult<Dojo
 
     const built = buildRegistration(
       {
-        ...person,
+        ...omitUncollected(person, collect),
         // Stamped from the session. The rep chose the people; they do not get
         // to choose whose club those people are entered under.
         dojoId,

@@ -232,8 +232,14 @@ export interface Registration {
   lastName: string;
   /** A minor's guardian's address, per a paper form's help text. */
   email: string;
-  phone: string;
-  address: Address;
+  /**
+   * Both optional since the event chooses whether to ask — see
+   * `CollectionPolicy`. Absent means this event does not collect it, which is
+   * a different fact from `"[redacted]"`, meaning it was collected and then
+   * deliberately removed.
+   */
+  phone?: string;
+  address?: Address;
   /**
    * Optional, and in practice unanswered — not one of the 201 submissions in
    * Almost everybody filled it in. Divisions are gendered, but competitors pick their
@@ -371,7 +377,18 @@ export interface Registration {
   status: RegistrationStatus;
   /** Present only while `status` is `cancelled` or `withdrawn`. */
   withdrawal?: RegistrationWithdrawal;
-  /** Cross-year identity, linked after payment. Never used to prefill. */
+  /**
+   * Reserved for a cross-year identity that does not exist yet.
+   *
+   * **Nothing writes this, and there is no `people` collection to write it
+   * against.** The field is kept because `lib/schemas/results.ts` carries the
+   * same one and a placing typed off a printed page is the obvious first thing
+   * to link, but until something creates the record on the other end this is a
+   * reserved name and not a link. `/admin/info` used to list `people/{personId}`
+   * as a stored collection and no longer does, because a page that tells an
+   * organizer the system holds a rank history it does not hold is exactly the
+   * wrong thing to consult when answering a data request.
+   */
   personId?: string;
   /** "Any other notes or details you wish to share with the organizers". */
   notes?: string;
@@ -381,6 +398,36 @@ export interface Registration {
   createdAt: IsoTimestamp;
   updatedAt: IsoTimestamp;
   confirmedAt?: IsoTimestamp;
+
+  /**
+   * When the identifying fields were removed, and by whom.
+   *
+   * Present means this entry has been through `lib/redaction.ts`: the name is
+   * reduced to the form `/participants` prints, and the address, phone, date of
+   * birth, guardian and signature text are gone. Everything the event needs to
+   * describe itself — status, dojo, rank, divisions, money — is untouched.
+   *
+   * Stored rather than inferred from a tombstoned field, because "we removed
+   * this on purpose, on this date, at this person's request" and "nobody ever
+   * filled it in" are different answers to a subject-access request, and the
+   * app has to be able to give the right one years later.
+   */
+  redactedAt?: IsoTimestamp;
+  redactedBy?: string;
+
+  /**
+   * When this entry was reduced as part of closing its year out.
+   *
+   * A different and much smaller operation than `redactedAt` above — see
+   * `lib/year-reduction.ts`. Reduction removes the home address, the date of
+   * birth, the phone numbers and the free-text notes from a **finished** year,
+   * because those had a job on the day and have none afterwards. It leaves the
+   * name and the waiver completely alone, on purpose: a waiver is only worth
+   * keeping while it is still tied to the person who signed it.
+   *
+   * Present means it has been done and a second pass has nothing to take.
+   */
+  reducedAt?: IsoTimestamp;
 }
 
 export interface RegistrationFlag {

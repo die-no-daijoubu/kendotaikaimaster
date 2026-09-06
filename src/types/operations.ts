@@ -267,6 +267,7 @@ export interface Placement {
   dojoAbbrev: string;
   registrationId?: string;
   teamId?: string;
+  /** Reserved, never written — see `Registration.personId` for why it is here. */
   personId?: string;
 }
 

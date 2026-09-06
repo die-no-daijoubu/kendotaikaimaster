@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { redactRegistration } from "@/lib/redaction-admin";
 import { sendInvoice } from "@/lib/registration-admin";
 import {
   reinstateRegistration,
@@ -88,5 +89,28 @@ export async function sendDeskInvoiceAction(registrationId: unknown, cartId: unk
   const result = await sendInvoice(cartId);
   if (typeof registrationId === "string") revalidateEverywhere(registrationId);
   revalidatePath("/admin/changelog");
+  return result;
+}
+
+/**
+ * Remove one person's personal data and leave the year standing.
+ *
+ * Revalidated more widely than the others because redaction changes a *name*,
+ * and the name is denormalized onto more surfaces than any other field —
+ * rosters, the changelog, the mail log's own screen. `revalidateEverywhere`
+ * covers the operational ones; the changelog is added here because this is the
+ * only desk action that rewrites entries already in it.
+ *
+ * The guard is `requireGlobalAdmin()` inside `redactRegistration`, one rung
+ * stricter than every other action in this file. See the note there: this is
+ * the one thing the desk can do that has no undo.
+ */
+export async function redactRegistrationAction(registrationId: unknown) {
+  const result = await redactRegistration(registrationId);
+  if (result.ok && typeof registrationId === "string") {
+    revalidateEverywhere(registrationId);
+    revalidatePath("/admin/changelog");
+    revalidatePath("/admin/dashboard");
+  }
   return result;
 }
