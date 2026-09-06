@@ -210,6 +210,17 @@ export default async function ProgramLayout({ children }: { children: React.Reac
             >
               Contact
             </a>
+            {/*
+              In the footer rather than the menu, which is where people look for
+              one — and it has to be *somewhere* on every page. The registration
+              form links it too, at the step that asks for the data, but that
+              link is only reachable by somebody part-way through registering:
+              a parent checking before they start, or somebody who registered
+              months ago and now wants their data removed, would never see it.
+            */}
+            <Link href="/privacy" className="underline-offset-4 hover:underline">
+              Privacy
+            </Link>
           </div>
         </div>
       </footer>

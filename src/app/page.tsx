@@ -163,6 +163,10 @@ export default async function HomePage() {
             >
               Contact
             </a>
+            {/* Same footer entry as the program pages — see `(program)/layout.tsx`. */}
+            <Link href="/privacy" className="underline-offset-4 hover:underline">
+              Privacy
+            </Link>
             <Link href="/login" className="underline-offset-4 hover:underline">
               Organizer sign-in
             </Link>

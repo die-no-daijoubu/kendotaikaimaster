@@ -159,7 +159,24 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
           </Link>
         </div>
       </header>
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">{children}</div>
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
+        {children}
+        {/*
+          The one screen a registrant reaches *about themselves*, which makes it
+          the place somebody looks when they want their details out. The footer
+          on the public pages carries the same link, but this page has no footer
+          — it is its own shell — so without this the person most likely to want
+          the notice is the one person who cannot see a link to it.
+        */}
+        <p className="pt-2 text-xs text-muted-foreground">
+          What is kept about you, for how long, and how to have it removed is set
+          out in our{" "}
+          <Link href="/privacy" className="underline underline-offset-4">
+            privacy notice
+          </Link>
+          .
+        </p>
+      </div>
     </main>
   );
 }
