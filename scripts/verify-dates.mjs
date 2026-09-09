@@ -23,6 +23,7 @@ import {
   daysBetween,
   isWithin,
   today,
+  dayOf,
 } from "@/lib/dates";
 import {
   resolveRegistrationState,
@@ -72,6 +73,37 @@ check("formatting never shifts the day, whatever the timezone", () => {
     if (original === undefined) delete process.env.TZ;
     else process.env.TZ = original;
   }
+});
+
+check("dayOf reads a timestamp in the hall's zone, not the stored UTC one", () => {
+  // The case that made this exist: a registration stored at 02:54Z was
+  // submitted at 10:54pm Eastern the evening before. `slice(0, 10)` lists it
+  // as having arrived a day later than it did, and nobody checks a date that
+  // looks plausible.
+  assert.equal("2026-04-19T02:54:22.441Z".slice(0, 10), "2026-04-19", "what the naive version says");
+  assert.equal(dayOf("2026-04-19T02:54:22.441Z"), "2026-04-18");
+  // Midday is the same day either way, in both halves of the year.
+  assert.equal(dayOf("2026-04-16T13:40:32.377Z"), "2026-04-16");
+  assert.equal(dayOf("2026-01-15T13:00:00.000Z"), "2026-01-15");
+  // Standard time, so the offset is five hours rather than four: 00:30Z on the
+  // 15th is still 7:30pm on the 14th.
+  assert.equal(dayOf("2026-01-15T00:30:00.000Z"), "2026-01-14");
+  // The reader's own timezone must not change the answer — this renders on a
+  // UTC server and again in a browser anywhere, and the two must agree or the
+  // page hydrates to different text than it was sent as.
+  const original = process.env.TZ;
+  try {
+    for (const tz of ["America/Los_Angeles", "America/New_York", "UTC", "Asia/Tokyo"]) {
+      process.env.TZ = tz;
+      assert.equal(dayOf("2026-04-19T02:54:22.441Z"), "2026-04-18", `dayOf under ${tz}`);
+    }
+  } finally {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  }
+  // Anything that is not a timestamp is handed back, never a bad-date string.
+  assert.equal(dayOf("2026-04-19"), "2026-04-19");
+  assert.equal(dayOf("not a date"), "not a date");
 });
 
 check("weekdays are right for real tournament dates", () => {

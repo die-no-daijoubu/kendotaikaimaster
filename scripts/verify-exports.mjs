@@ -14,6 +14,7 @@ import {
   filterRegistrationRows,
   matchesRegistrationFilter,
   parseRegistrationFilterParams,
+  sortRegistrationRows,
 } from "@/lib/registrations-filter";
 import {
   EXPORT_HEADER,
@@ -108,6 +109,72 @@ check("filterRegistrationRows is matchesRegistrationFilter applied over an array
   const rows = [row(), row({ dojoId: "other", name: "Other Person" })];
   const params = parseRegistrationFilterParams(new URLSearchParams({ dojo: "bayside-kenyukai" }));
   assert.equal(filterRegistrationRows(rows, params).length, 1);
+});
+
+// ── The order the screen shows ──────────────────────────────────────────────
+
+/** Only the three fields ordering reads. */
+const person = (createdAt, lastName, first = "A") => ({
+  createdAt,
+  lastName,
+  name: `${first} ${lastName}`,
+});
+
+check("newest first is the most recent submission at the top", () => {
+  const rows = [
+    person("2026-03-04T13:32:09.361Z", "Oda"),
+    person("2026-03-07T02:54:22.441Z", "Tanaka"),
+    person("2026-03-05T01:36:24.529Z", "Sato"),
+  ];
+  assert.deepEqual(
+    sortRegistrationRows(rows, "newest").map((r) => r.lastName),
+    ["Tanaka", "Sato", "Oda"]
+  );
+  assert.deepEqual(
+    sortRegistrationRows(rows, "oldest").map((r) => r.lastName),
+    ["Oda", "Sato", "Tanaka"]
+  );
+});
+
+check("an edit does not move somebody — only createdAt is read", () => {
+  // The row carries no `updatedAt` at all, which is the point: there is no
+  // field here an edit could touch that ordering would notice.
+  const rows = [person("2026-03-01T00:00:00.000Z", "Adams"), person("2026-03-02T00:00:00.000Z", "Watanabe")];
+  assert.deepEqual(
+    sortRegistrationRows(rows.map((r) => ({ ...r, updatedAt: "2026-09-01T00:00:00.000Z" })), "newest").map(
+      (r) => r.lastName
+    ),
+    ["Watanabe", "Adams"]
+  );
+});
+
+check("a family registered in one submission stays together and stays put", () => {
+  // Three rows, one `createdAt` to the millisecond — which is what a family
+  // cart produces. Without the surname tie-break their order is whatever
+  // Firestore happened to return, and rows appear to move between reloads.
+  const at = "2026-03-04T13:32:09.361Z";
+  const family = [person(at, "Oda", "Kenji"), person(at, "Oda", "Aiko"), person(at, "Adams", "Yuki")];
+  assert.deepEqual(sortRegistrationRows(family, "newest").map((r) => r.lastName), ["Adams", "Oda", "Oda"]);
+  assert.deepEqual(
+    sortRegistrationRows([...family].reverse(), "newest").map((r) => r.name),
+    ["Yuki Adams", "Aiko Oda", "Kenji Oda"],
+    "same answer whatever order they arrive in"
+  );
+});
+
+check("surname A–Z orders by surname, not by the displayed given name", () => {
+  const rows = [person("2026-03-01T00:00:00.000Z", "Adams", "Zoe"), person("2026-03-02T00:00:00.000Z", "Watanabe", "Aiko")];
+  assert.deepEqual(
+    sortRegistrationRows(rows, "name").map((r) => r.lastName),
+    ["Adams", "Watanabe"]
+  );
+});
+
+check("sorting returns a new array and leaves the caller's alone", () => {
+  const rows = [person("2026-03-01T00:00:00.000Z", "Adams"), person("2026-03-02T00:00:00.000Z", "Watanabe")];
+  const sorted = sortRegistrationRows(rows, "newest");
+  assert.notEqual(sorted, rows);
+  assert.equal(rows[0].lastName, "Adams", "the input is untouched");
 });
 
 // ── The export row builder ──────────────────────────────────────────────────

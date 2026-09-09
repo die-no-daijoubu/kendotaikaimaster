@@ -5,11 +5,18 @@ import Link from "next/link";
 import { AlertTriangle, Download, Search, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { dayOf, formatShort } from "@/lib/dates";
 import { formatCents, takings } from "@/lib/pricing";
-import { filterRegistrationRows, type StatusFilter } from "@/lib/registrations-filter";
+import { TOURNAMENT_TIME_ZONE } from "@/lib/schedule";
+import {
+  REGISTRATION_SORTS,
+  filterRegistrationRows,
+  type SortOrder,
+  type StatusFilter,
+} from "@/lib/registrations-filter";
 import { frozenColumn, frozenHead } from "@/components/ui/frozen-column";
 import { cn } from "@/lib/utils";
-import type { PaymentFeeRate, RegistrationStatus } from "@/types";
+import type { IsoTimestamp, PaymentFeeRate, RegistrationStatus } from "@/types";
 
 /**
  * Every entrant, in one filterable table.
@@ -22,11 +29,20 @@ import type { PaymentFeeRate, RegistrationStatus } from "@/types";
  * Filtering is client-side over the whole year. At ~250 rows that is instant
  * and the alternative — a round trip per keystroke — would be slower, more
  * code, and would need composite indexes for every combination of filters.
+ *
+ * The default order is newest submission first, not alphabetical. What an
+ * organizer opens this screen to see while registration is open is what has
+ * come in since it was last looked at. A name is found through the search box,
+ * which is one keystroke away and does not need the table sorted to work.
+ * Alphabetical is still here as one of the other orders, because a roster read
+ * against a paper list wants it.
  */
 
 export interface RegistrationRow {
   id: string;
   name: string;
+  /** Carried separately from `name` only so "Surname A–Z" can order by it. */
+  lastName: string;
   email: string;
   dojoId: string;
   dojoLabel: string;
@@ -45,6 +61,11 @@ export interface RegistrationRow {
   isMinor: boolean;
   flagCount: number;
   waiverOutstanding: boolean;
+  /**
+   * The registration's `createdAt` — see `SortableRegistrationRow` for why it
+   * is that and not `updatedAt`.
+   */
+  createdAt: IsoTimestamp;
   /** The cart that paid for this entry, so a shared family cart is not double-counted. */
   cartId: string;
   /** Present only when `paid` — what that cart actually charged and kept. */
@@ -74,10 +95,16 @@ export function RegistrationsTable({
   const [dojo, setDojo] = React.useState(initialDojo);
   const [division, setDivision] = React.useState("");
   const [day, setDay] = React.useState("");
+  const [sort, setSort] = React.useState<SortOrder>("newest");
 
   const visible = React.useMemo(
-    () => filterRegistrationRows(rows, { search, status, dojo, division, day }),
-    [rows, search, status, dojo, division, day]
+    () =>
+      // `filterRegistrationRows` already returns a new array, so sorting it in
+      // place cannot reorder the `rows` prop underneath the server's render.
+      filterRegistrationRows(rows, { search, status, dojo, division, day }).sort(
+        REGISTRATION_SORTS[sort]
+      ),
+    [rows, search, status, dojo, division, day, sort]
   );
 
   const owed = visible.reduce((sum, r) => sum + r.owedCents, 0);
@@ -165,6 +192,20 @@ export function RegistrationsTable({
           options={[{ value: "", label: "All days" }, ...filters.days.map(toOption)]}
         />
 
+        {/* Sort, not a filter — so it is deliberately outside `clear()`. An
+            organizer who has chosen surname order is stating how they read the
+            table, and clearing a dojo filter is not them changing their mind
+            about that. */}
+        <Picker
+          value={sort}
+          onChange={(v) => setSort(v as SortOrder)}
+          options={[
+            { value: "newest", label: "Newest first" },
+            { value: "oldest", label: "Oldest first" },
+            { value: "name", label: "Surname A–Z" },
+          ]}
+        />
+
         {filtering && (
           <button
             type="button"
@@ -191,12 +232,17 @@ export function RegistrationsTable({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        {visible.length} of {rows.length} shown · {formatCents(collectedTakings.grossCents)}{" "}
+        {/* Net first, gross in the bracket — the same way round as the
+            Collected card above it, and for the same reason: the money the
+            tournament has is the number to lead with. Two lines on one screen
+            emphasising different figures is how somebody budgets off the
+            wrong one. */}
+        {visible.length} of {rows.length} shown · {formatCents(collectedTakings.netCents)}{" "}
         collected
-        {collectedTakings.transactions > 0 && (
+        {collectedTakings.feeCents > 0 && (
           <>
             {" "}
-            ({formatCents(collectedTakings.netCents)} net
+            ({formatCents(collectedTakings.grossCents)} charged before fees
             {collectedTakings.estimated ? ", estimated" : ""})
           </>
         )}
@@ -213,7 +259,7 @@ export function RegistrationsTable({
         </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full min-w-[52rem] text-sm">
+          <table className="w-full min-w-[56rem] text-sm">
             <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
               <tr>
                 <Th className={frozenHead}>Name</Th>
@@ -222,6 +268,7 @@ export function RegistrationsTable({
                 <Th>Days</Th>
                 <Th>Divisions</Th>
                 <Th className="text-right">Total</Th>
+                <Th>Registered</Th>
                 <Th>Status</Th>
               </tr>
             </thead>
@@ -264,6 +311,19 @@ export function RegistrationsTable({
                     {row.feeWaived && (
                       <span className="block text-xs text-muted-foreground">waived</span>
                     )}
+                  </td>
+                  {/* The column the default order is by. Without it, "newest
+                      first" is an order nobody on the screen can see, which
+                      reads as no order at all. The day in the hall's zone, not
+                      the stored UTC one — see `dayOf` — with the exact stamp on
+                      `title` for anyone who needs the minute. The deployment's
+                      zone rather than the reader's, so the server's render and
+                      the browser's are the same string. */}
+                  <td
+                    className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground"
+                    title={row.createdAt}
+                  >
+                    {formatShort(dayOf(row.createdAt, TOURNAMENT_TIME_ZONE))}
                   </td>
                   <td className="px-3 py-2">
                     <StatusBadge row={row} />

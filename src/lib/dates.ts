@@ -1,4 +1,4 @@
-import type { DateString } from "@/types";
+import type { DateString, IsoTimestamp } from "@/types";
 
 /**
  * Calendar-date helpers that never touch `Date`.
@@ -51,6 +51,37 @@ export function today(timeZone = "America/New_York"): DateString {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
+}
+
+/**
+ * The calendar day an ISO **timestamp** fell on, as `"YYYY-MM-DD"`.
+ *
+ * `at.slice(0, 10)` is the obvious version and it is wrong for a fifth of the
+ * day: the server stores UTC, so anything submitted after early evening in the
+ * hall's zone carries tomorrow's date in its own string. A registration made at
+ * 10:54pm on the Sunday is listed as having arrived on the Monday, which is the
+ * kind of error nobody checks because the number looks plausible.
+ *
+ * The default is the same fallback `today()` above carries. A caller that knows
+ * which event the timestamp belongs to should pass `TOURNAMENT_TIME_ZONE`, so a
+ * deployment that set its own zone is not read against somebody else's.
+ * `Intl` rather than `getDate()`, per this file's opening note.
+ */
+export function dayOf(at: IsoTimestamp, timeZone = "America/New_York"): DateString {
+  // A bare `"YYYY-MM-DD"` is already a calendar day and has no zone to convert
+  // from. Handing it to `Date` is the exact bug at the top of this file —
+  // it would parse as UTC midnight and come back as the day before.
+  if (parseDate(at)) return at;
+  const parsed = new Date(at);
+  // A stored value that is not a timestamp is handed back as far as it goes,
+  // rather than rendered as the string a bad date produces, or silently blanked.
+  if (Number.isNaN(parsed.getTime())) return at.slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(parsed);
 }
 
 /** Sakamoto's algorithm — no Date, no timezone. 0 = Sunday. */

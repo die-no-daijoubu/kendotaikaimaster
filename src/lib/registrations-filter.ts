@@ -1,13 +1,17 @@
-import type { RegistrationStatus } from "@/types";
+import type { IsoTimestamp, RegistrationStatus } from "@/types";
 
 /**
- * The one filter predicate behind both `/admin/registrations` and its CSV
- * export.
+ * How the registrations list is narrowed and ordered — the one filter
+ * predicate behind both `/admin/registrations` and its CSV export, and the
+ * comparators the screen offers.
  *
- * It used to live only inside the table's browser component. Splitting it out
- * is what lets the export route apply *the same* "money outstanding" and
+ * The filter used to live only inside the table's browser component. Splitting
+ * it out is what lets the export route apply *the same* "money outstanding" and
  * "flagged" definitions the screen shows, from a URL query string, without a
- * second implementation that can quietly disagree with the first.
+ * second implementation that can quietly disagree with the first. The sort
+ * followed it here for the weaker but real reason that a comparator with a
+ * tie-break rule is a decision, and one in a `"use client"` file is a decision
+ * the pure checks cannot reach.
  */
 
 export type StatusFilter =
@@ -93,6 +97,58 @@ export function filterRegistrationRows<T extends FilterableRegistrationRow>(
   params: RegistrationFilterParams
 ): T[] {
   return rows.filter((row) => matchesRegistrationFilter(row, params));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Order
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type SortOrder = "newest" | "oldest" | "name";
+
+/** What ordering needs. `name` is the whole displayed name, surname included. */
+export interface SortableRegistrationRow {
+  /**
+   * When the entry was **first submitted**, never when it was last edited. An
+   * edit weeks later must not move somebody back to the top of a list whose
+   * whole purpose is "what has arrived since I last looked".
+   */
+  createdAt: IsoTimestamp;
+  lastName: string;
+  name: string;
+}
+
+/**
+ * The orders `/admin/registrations` offers, and what happens when they tie.
+ *
+ * `newest` is the screen's default. What an organizer opens it to see while
+ * registration is open is what has just come in; a particular name is found
+ * through the search box, which does not need the table sorted to work.
+ *
+ * A family registers in one submission, so several rows share a `createdAt` to
+ * the millisecond. Falling back to the surname keeps those together and in a
+ * fixed order rather than leaving them to whatever order the database returned,
+ * which is what would otherwise let a row appear to move between reloads.
+ * ISO-8601 timestamps compare correctly as strings, so no `Date` is parsed here.
+ */
+export const REGISTRATION_SORTS: Record<
+  SortOrder,
+  (a: SortableRegistrationRow, b: SortableRegistrationRow) => number
+> = {
+  newest: (a, b) => b.createdAt.localeCompare(a.createdAt) || byName(a, b),
+  oldest: (a, b) => a.createdAt.localeCompare(b.createdAt) || byName(a, b),
+  name: byName,
+};
+
+function byName(a: SortableRegistrationRow, b: SortableRegistrationRow): number {
+  return a.lastName.localeCompare(b.lastName) || a.name.localeCompare(b.name);
+}
+
+/** Sorted into a new array, so a caller's rows are never reordered underneath it. */
+export function sortRegistrationRows<T extends SortableRegistrationRow>(
+  rows: T[],
+  order: SortOrder
+): T[] {
+  return [...rows].sort(REGISTRATION_SORTS[order]);
 }
 
 const VALID_STATUS_FILTERS: readonly StatusFilter[] = [

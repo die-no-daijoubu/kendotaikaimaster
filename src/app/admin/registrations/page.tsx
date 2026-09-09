@@ -107,12 +107,24 @@ export default async function RegistrationsPage({
           label="Dojos represented"
           value={String(new Set(live.map((r) => r.dojoId)).size)}
         />
+        {/*
+          The big number is the **net** — what the tournament actually has to
+          spend. Gross was the headline until an organizer pointed out that it
+          is the one figure nobody can budget against: the processor's
+          percentage and its flat fee per cart come out before the money
+          arrives, and the hall and the caterer are paid out of what is left.
+          Gross stays underneath, because it is what the registrants were
+          charged and it is the number one of them will quote when they ask.
+        */}
         <Stat
           label="Collected"
-          value={formatCents(collected.grossCents)}
+          value={formatCents(collected.netCents)}
           hint={
-            collected.transactions > 0
-              ? `${formatCents(collected.netCents)} net after fees${
+            // On `feeCents`, not `transactions`: with no fee known and no rate
+            // configured the two figures are the same number, and printing it
+            // twice invites the reader to look for a difference there isn't.
+            collected.feeCents > 0
+              ? `${formatCents(collected.grossCents)} charged before fees${
                   collected.estimated ? ", estimated" : ""
                 }`
               : undefined
@@ -204,6 +216,7 @@ function toRow(
   return {
     id: registration.id,
     name: `${registration.firstName} ${registration.lastName}`.trim() || "(no name)",
+    lastName: registration.lastName,
     email: registration.email,
     dojoId: registration.dojoId,
     dojoLabel: labels.dojoName.get(registration.dojoId) ?? registration.dojoNameRaw ?? registration.dojoId,
@@ -222,6 +235,7 @@ function toRow(
     isMinor: registration.isMinor,
     flagCount: (registration.flags ?? []).filter((f) => !f.resolvedAt).length,
     waiverOutstanding: needsWaiver(registration),
+    createdAt: registration.createdAt,
     cartId: registration.cartId,
     ...(parentCart?.status === "paid" && parentCart.payment
       ? {
