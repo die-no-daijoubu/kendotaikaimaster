@@ -44,6 +44,13 @@ src/app/               Next.js App Router — every route
                          usePathname. No page passes anything to it but link
                          labels, so a stored document still cannot reach a
                          browser as serialized props
+    modules/             the modules demo — one piece of the app working on
+                         its own. Inside the route group for its header and
+                         deliberately absent from its menu. page.tsx,
+                         modules-form.tsx (client), actions.ts (the one Server
+                         Function in the app with no guard, because it reads
+                         and writes nothing) and template/route.ts, which
+                         hands out the empty workbook and the filled sample
   admin/                 the organizer app — dashboard, config, pricing,
                          divisions, dojos, teams, registrations(+[id], new,
                          export), brackets, schedule, matches, shinpan,
@@ -157,7 +164,9 @@ src/lib/seed/             invented sample dojos, divisions and prices — the
                          `npm run seed -- --force` overwrites browser edits
 scripts/                 verify-* (pure, no server), smoke-* (needs a server,
                          self-cleaning), seed, setup-firebase, make-env-local,
-                         deploy, record-smoke, auth-domains, push-secrets
+                         deploy, record-smoke, auth-domains, push-secrets, and
+                         workbook — a whole tournament drawn from one
+                         spreadsheet, no server
 ```
 
 ### A file that became a directory
@@ -207,7 +216,7 @@ against a printed program with no database, and why a browser can run
 the same conflict and tally functions the server does (the check-in board's
 own recompute, the door form's live quote).
 
-### Pure (61 modules) — no server needed to check them
+### Pure (64 modules) — no server needed to check them
 
 | Module | Owns |
 |---|---|
@@ -247,6 +256,8 @@ own recompute, the door form's live quote).
 | `door-token.ts` | door-pass crypto, domain-separated from the dojo cookie — pure despite the name |
 | `audit-render.ts` | the log in words: labels, value summaries, folding runs, `diff()` |
 | `roster-csv.ts` | reading a club's spreadsheet, and writing the template for it. **Refuses to guess a grade** — `parseRank` returns `null` for anything it is not sure of, including a blank cell, because a 5 Dan silently recorded as mudansha seeds last and is found at the draw. Rows are never refused for being unreadable, only annotated. `#` lines are skipped, which is what lets the template carry its own instructions without them arriving as competitors |
+| `workbook/` | your workbook is the database: a whole tournament read from four sheets (Event, Divisions, Entrants, Teams), drawn with `drawDivision`, and written back as three (Draw, Matches, Problems). `read.ts` holds the reader to the roster import's rules — nothing refused, only annotated; a grade never guessed; `#` lines skipped — and the template dictates the columns with generous spellings for each. `draw.ts` seeds a team on its club exactly as `brackets-admin.ts` does, proposes a format from the entry by the schedule's rule when the sheet leaves it blank, and turns Split and Line columns into `placement` so a draw made on paper is honoured line for line. `write.ts` lays the Draw sheet out with `bracketDiagram`, the same geometry the app prints. The file itself is `workbook-file.ts`; the callers are `scripts/workbook.mjs` and `/modules`. `verify:workbook` replays the transcribed sample sheets through the reader |
+| `engine-day.ts`, `engine-entry.ts` | the two front doors on the pure code, for a developer who wants the engine and not the app: the tournament-day cluster (draw, scoring, standings, schedule, referees, publication, and reading a workbook) and the entry cluster (eligibility, pricing, what a complete entry is). Re-exports only, exactly what each module exports. `verify:engine` walks every import from them and fails on the first that needs a server |
 | `collection-policy.ts` | which questions an event asks at all — `settings.collect`, resolved with **absent meaning asked** so an older year is unchanged. `collectionProblems` is the requirement (kept out of the schema for the same reason money and eligibility are: it depends on configuration a static schema cannot see) and `omitUncollected` is the half that makes it real, dropping a switched-off field on the way to storage. Read by all five paths that write a registration; the quote deliberately does not, because no price depends on an address |
 | `redaction.ts` | what removing one person takes and what it leaves — the plan for the registration, the rewrite for an audit entry, and the free-text scrub. Names are *reduced* to `publicName`'s form rather than blanked; the audit log's entries are never removed, only emptied. `verify:redaction` cross-checks its sensitive-field list against the labels `registration-edit.ts` actually writes, so a new field on the edit form cannot silently start logging an address |
 | `subject-access.ts` | "tell me everything you hold about me", as a document: every field in words, who else received the data, and — the part a working file never carries — what the report cannot see. Distinguishes a field never collected from one deliberately removed |
@@ -272,7 +283,7 @@ own recompute, the door form's live quote).
 | `view-as.ts` | previews — which role may be drawn as which, and which publish switches a preview forces **on and never off**. Every function takes the *real* role first and returns a preview only when the real one already outranks it |
 | `rehearsal.ts` | `REHEARSAL_YEAR`, who may enter one, `paypalEnvForYear` (a rehearsal cart is sandbox whatever `PAYPAL_ENV` says) and `resolvePreviewDate`. **The one rule it exists to hold: a rehearsal cookie may change *which year is read*, never *who you are* or *what you may do*.** |
 
-### Request-bound (48 modules) — need a server, a session, or an external API
+### Request-bound (49 modules) — need a server, a session, or an external API
 
 | Module | Owns |
 |---|---|
@@ -317,6 +328,7 @@ own recompute, the door form's live quote).
 | `bootstrap.ts`, `placeholders.ts`, `mutations.ts` | app-start plumbing; placeholder-entrant bookkeeping; small Firestore write helpers |
 | `geocode.ts` | address → lat/lng for the map |
 | `urls.ts` | `APP_BASE_URL` resolution |
+| `workbook-file.ts` | the one place any spreadsheet library is touched: a file to rows of plain cells, and sheets back into a copy of the organizer's file. Beside `workbook/` rather than in it for the reason `dojo-session.ts` sits beside `dojo-access.ts`. A date cell goes back to its serial by arithmetic and on to a `"YYYY-MM-DD"` string, never through a time zone |
 
 ---
 
@@ -403,7 +415,11 @@ the year switch itself — asks for the live one **by name**.
   server, no network, no Firebase project. Includes `verify:config` (the
   overlay `taikai.config.json` applies and its cross-reference rules),
   `verify:setup` (the division generator) and `verify:setup-model` (when a
-  wizard step may be left, and what its write reconciles).
+  wizard step may be left, and what its write reconciles). `verify:workbook`
+  reads a workbook transcribed from the sample program's printed sheets and checks it
+  produces the matches the program printed; `verify:engine` never imports the
+  engine at all — it walks every import statement reachable from the two
+  barrels and fails on the first `server-only`, Firebase, Next or React.
 - **`npm run smoke`** — `smoke:firestore`, `smoke:auth`, `smoke:admin`,
   `smoke:dojo`. Needs a running server (dev or production via
   `SMOKE_BASE_URL`). Each is self-cleaning: creates its own records, restores

@@ -40,6 +40,23 @@ Open an issue using the **Running this for your club** template to start that
 conversation. If you would rather not ask in public, write to
 <kendotaikaimaster@gmail.com>.
 
+**Use one piece of it.** The draw does not need any of the above. A whole
+tournament can be drawn from one spreadsheet — a sheet of divisions, a sheet
+of entrants with a paid column, a sheet of teams — and handed back with every
+bracket, every match by court with a Winner column to fill in, and a Problems
+sheet for anything it could not read. No account, no Firebase, nothing stored.
+Try it at `/modules` on a running deployment, or from a clone:
+
+```bash
+npm run workbook -- sample try-it.xlsx
+npm run workbook -- draw try-it.xlsx
+```
+
+For a developer, `src/lib/engine-day.ts` and `src/lib/engine-entry.ts` are the
+two front doors on the pure engine, and `npm run verify:engine` proves nothing
+behind them needs a server. [docs/DESIGN-WORKBOOK.md](docs/DESIGN-WORKBOOK.md)
+is the design.
+
 ## What it does
 
 **Before the event**
@@ -229,6 +246,7 @@ not the point at which you should widen it.
 | `npm run smoke` | HTTP + Firestore checks against a **running** dev server |
 | `npm run apply` | Event names and brand colours from `taikai.config.json` |
 | `npm run seed` | Seed an event, divisions and a starting dojo roster |
+| `npm run workbook` | Draw a whole tournament from one spreadsheet: `template`, `sample`, `draw` — no Firebase |
 | `npm run deploy` | Build check, then roll out to App Hosting |
 
 ## Deployment

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "verify": "npm run verify:core",
-    "verify:core": "npm run verify:contrast && npm run verify:auth && npm run verify:divisions && npm run verify:dates && npm run verify:eligibility && npm run verify:ranks && npm run verify:shinpan && npm run verify:shinsa && npm run verify:team-fill && npm run verify:dojo-teams && npm run verify:dojo-entry && npm run verify:pricing && npm run verify:events && npm run verify:config && npm run verify:setup && npm run verify:setup-model && npm run verify:schemas && npm run verify:mail && npm run verify:roster && npm run verify:lineups && npm run verify:brackets && npm run verify:scoring && npm run verify:placeholders && npm run verify:publication && npm run verify:schedule && npm run verify:prior-placings && npm run verify:exports && npm run verify:desk && npm run verify:audit && npm run verify:redaction && npm run verify:subject-access && npm run verify:year-reduction && npm run verify:auth-cleanup && npm run verify:privacy-notice && npm run verify:collection-policy && npm run verify:roster-csv && npm run verify:meals && npm run verify:check-in && npm run verify:dashboard && npm run verify:nav && npm run verify:view-as && npm run verify:rehearsal && npm run verify:sandbox && npm run verify:venues",
+    "verify:core": "npm run verify:contrast && npm run verify:auth && npm run verify:divisions && npm run verify:dates && npm run verify:eligibility && npm run verify:ranks && npm run verify:shinpan && npm run verify:shinsa && npm run verify:team-fill && npm run verify:dojo-teams && npm run verify:dojo-entry && npm run verify:pricing && npm run verify:events && npm run verify:config && npm run verify:setup && npm run verify:setup-model && npm run verify:schemas && npm run verify:mail && npm run verify:roster && npm run verify:lineups && npm run verify:brackets && npm run verify:scoring && npm run verify:placeholders && npm run verify:publication && npm run verify:schedule && npm run verify:prior-placings && npm run verify:exports && npm run verify:desk && npm run verify:audit && npm run verify:redaction && npm run verify:subject-access && npm run verify:year-reduction && npm run verify:auth-cleanup && npm run verify:privacy-notice && npm run verify:collection-policy && npm run verify:roster-csv && npm run verify:meals && npm run verify:check-in && npm run verify:dashboard && npm run verify:nav && npm run verify:view-as && npm run verify:rehearsal && npm run verify:venues && npm run verify:workbook && npm run verify:engine",
     "verify:clean": "npm run --silent tsnode -- scripts/verify-clean.mjs",
     "verify:contrast": "npm run --silent tsnode -- scripts/check-contrast.mjs",
     "verify:auth": "npm run --silent tsnode -- scripts/verify-auth.mjs",
@@ -81,12 +81,16 @@
     "verify:setup": "npm run --silent tsnode -- scripts/verify-setup.mjs",
     "verify:setup-model": "npm run --silent tsnode -- scripts/verify-setup-model.mjs",
     "verify:events": "npm run --silent tsnode -- scripts/verify-events.mjs",
-    "verify:placeholders": "npm run --silent tsnode -- scripts/verify-placeholders.mjs"
+    "verify:placeholders": "npm run --silent tsnode -- scripts/verify-placeholders.mjs",
+    "verify:workbook": "npm run --silent tsnode -- scripts/verify-workbook.mjs",
+    "verify:engine": "node scripts/verify-engine.mjs",
+    "workbook": "npm run --silent tsnode -- scripts/workbook.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
     "firebase": "^12.16.0",
     "firebase-admin": "^14.2.0",
     "gray-matter": "^4.0.3",
@@ -115,7 +119,6 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.12",
-    "exceljs": "^4.4.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   },

@@ -157,6 +157,8 @@ for (const word of [
  * because "Guest Sensei" and "Payton Ingram" are the same shape.
  */
 const NOT_A_NAME = new Set([
+  // Products the modules page tells an organizer to use.
+  "Google Sheets", "Microsoft Excel",
   "Add Minor", "Adult Teams", "After Brackets", "Aiko Oda", "Aiko Tanaka",
   "Aiko Watanabe", "Alan Brook", "Alderbrook Kendo", "Alice Smith", "All Divisions",
   "Amy Smith", "Apache License", "App Hosting", "App Router", "Ashgrove Kendo",
