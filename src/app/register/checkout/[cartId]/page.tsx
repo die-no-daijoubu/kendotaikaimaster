@@ -48,6 +48,31 @@ export default async function CheckoutPage({
     (settings?.days ?? []).map((d) => [d.id, d.label.split("—")[0].trim() || d.label])
   );
 
+  // Voided when its entry was withdrawn, and still reachable from every pay
+  // link emailed before that. A Pay button here would take the money and
+  // re-confirm the withdrawn entry. Both payment routes refuse too; this is so
+  // nobody is shown a button that would only fail.
+  if (cart.status === "void") {
+    return (
+      <Shell title="Nothing to pay">
+        <p className="text-muted-foreground">
+          This registration was withdrawn, so there is nothing to pay here. If that is not what you
+          expected, write to the organizers
+          {settings?.contactEmail ? (
+            <>
+              {" "}
+              at{" "}
+              <a href={`mailto:${settings.contactEmail}`} className="underline underline-offset-4">
+                {settings.contactEmail}
+              </a>
+            </>
+          ) : null}
+          .
+        </p>
+      </Shell>
+    );
+  }
+
   /*
    * PayPal's JS SDK picks its environment from the client id alone — same host,
    * same script URL — so a rehearsal needs the test client id in the browser as well

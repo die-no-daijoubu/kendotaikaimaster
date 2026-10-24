@@ -48,6 +48,13 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, alreadyPaid: true });
   }
 
+  // Voided after the order was opened — an organizer withdrew the entry while
+  // PayPal's window was up. Refused *before* the capture, so no money moves:
+  // an approved order nobody captures simply lapses. See `create-order`.
+  if (cart.status === "void") {
+    return Response.json({ error: "This registration was withdrawn, so there is nothing to pay." }, { status: 409 });
+  }
+
   // The same gateway the order was opened on — decided from the cart's year,
   // exactly as `create-order` decided it. Asking the wrong one would report a
   // real payment as a missing order.

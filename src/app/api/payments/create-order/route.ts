@@ -34,6 +34,13 @@ export async function POST(request: Request) {
   if (cart.status === "paid") {
     return Response.json({ error: "This registration has already been paid for" }, { status: 409 });
   }
+  // Voided when its entry was withdrawn, and still reachable from every pay
+  // link emailed before that. Paying it would set the withdrawn entry back to
+  // confirmed and charge for a registration that was ended. Refused before an
+  // order exists.
+  if (cart.status === "void") {
+    return Response.json({ error: "This registration was withdrawn, so there is nothing to pay." }, { status: 409 });
+  }
   if (cart.totalCents <= 0) {
     // A waived cart is settled at creation and never reaches PayPal, which
     // rejects a zero amount with an error that reads like a payment failure to
