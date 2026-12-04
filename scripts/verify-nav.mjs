@@ -150,6 +150,22 @@ check("Find your match rides the brackets switch — it has no switch of its own
   assert.ok(on.includes("Find your match") && on.includes("Brackets"));
 });
 
+check("the printed Find your match sign encodes the menu's own address, in this tournament", () => {
+  const menuHref = programNavFlat({ published: { ...allOff, brackets: true }, hasArchive: false }).find(
+    (item) => item.label === "Find your match",
+  )?.href;
+  assert.equal(menuHref, "/next");
+  const sign = readFileSync("src/app/print/find-your-match/page.tsx", "utf8");
+  // Through absoluteUrl — the tournament's host and base — never a typed origin.
+  assert.ok(sign.includes(`absoluteUrl("${menuHref}")`), "the sign's code is absoluteUrl of the menu's href");
+  assert.match(sign, /const svg = qrSvg\(url,/);
+  assert.doesNotMatch(sign, /https?:\/\/[a-z]/i, "no address typed into the sign");
+  // Printable before brackets are public, with the screen saying so.
+  assert.match(sign, /\{!published && \(/);
+  const index = readFileSync("src/app/print/page.tsx", "utf8");
+  assert.ok(index.includes(`href: "/print/find-your-match"`), "listed on Print exports");
+});
+
 check("Divisions, Officials, About and History are never gated", () => {
   for (const published of [allOff, allOn]) {
     const l = labels({ published, hasArchive: false });

@@ -117,6 +117,14 @@ export default async function PrintIndexPage() {
           : `${drawn} drawn division${drawn === 1 ? "" : "s"}, one sheet each, in the program's layout.`,
       ready: drawn > 0,
     },
+    {
+      href: "/print/find-your-match",
+      title: "Find your match sign",
+      detail: settings?.published?.brackets
+        ? "A \"Scan here\" page for the hall: a QR code to this tournament's Find your match, with the address under it."
+        : "A \"Scan here\" page for the hall, with a QR code to Find your match. It can be printed now; the page it opens answers once brackets are public.",
+      ready: true,
+    },
   ];
 
   return (
