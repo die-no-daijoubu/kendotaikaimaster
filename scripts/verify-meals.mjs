@@ -46,6 +46,7 @@ import { readFileSync } from "node:fs";
 import {
   aggregateMeals,
   choiceForItem,
+  rowDishWords,
   choicesOnDay,
   hasOrdersOfItem,
   hasOrdersOnDay,
@@ -939,6 +940,28 @@ check("choiceForItem finds a person's dish, and says nothing where they ordered 
   assert.equal(choiceForItem(person, "meal-sun-lunch").optionLabel, "Salmon");
   assert.equal(choiceForItem(person, "meal-sun-lunch").quantity, 2);
   assert.equal(choiceForItem(person, "meal-sat-lunch"), undefined);
+});
+
+check("a meal the price list offers one choice prints a blank dish column, keeping a count over one", () => {
+  const set = { priceItemId: "x", itemLabel: "Lunch", optionId: "set", optionLabel: "Onigiri set", dayIds: [] };
+  const item = (options, unmatchedOptions = []) => ({ options, unmatchedOptions });
+  const one = item([{ optionId: "set", label: "Onigiri set", portionCount: 3 }]);
+  assert.equal(rowDishWords({ ...set, quantity: 1 }, one), "");
+  assert.equal(rowDishWords({ ...set, quantity: 2 }, one), "2×");
+  // Two choices on the list: the row names its dish, even if everybody took the same.
+  const two = item([
+    { optionId: "set", label: "Onigiri set", portionCount: 3 },
+    { optionId: "veg", label: "Vegetarian", portionCount: 0 },
+  ]);
+  assert.equal(rowDishWords({ ...set, quantity: 1 }, two), "Onigiri set");
+  assert.equal(rowDishWords({ ...set, quantity: 2 }, two), "2× Onigiri set");
+  // An order against a choice since taken off the list is not the one choice.
+  const stale = item([{ optionId: "set", label: "Onigiri set", portionCount: 3 }], [{ optionId: "old", portionCount: 1 }]);
+  assert.equal(rowDishWords({ ...set, quantity: 1 }, stale), "Onigiri set");
+  // No choice at all: the count alone, as before.
+  assert.equal(rowDishWords({ priceItemId: "x", itemLabel: "Dinner", quantity: 2, dayIds: [] }, item([])), "2×");
+  const sheet = readFileSync("src/app/print/meals/page.tsx", "utf8");
+  assert.match(sheet, /\{rowDishWords\(choice!, item\)\}/, "the printed sheet's dish cell");
 });
 
 check("the printed sheet's blocks share fixed columns, so the dish column lines up down the page", () => {

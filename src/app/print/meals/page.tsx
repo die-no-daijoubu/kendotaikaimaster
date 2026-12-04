@@ -2,6 +2,7 @@ import { BRAND } from "@/lib/branding";
 import { getTournamentYear } from "@/lib/config";
 import {
   choiceForItem,
+  rowDishWords,
   hasOrdersOfItem,
   itemTotal,
   orderedSenseiPeople,
@@ -287,11 +288,10 @@ function People({
             </td>
             {showDojo && <td className="py-0.5 pr-2 break-words">{person.dojoLabel}</td>}
             <td className="py-0.5 font-medium">
-              {choice!.quantity > 1 && `${choice!.quantity}× `}
-              {/* Blank where the meal has no choice: a Friday dinner sheet
-                  with "Friday dinner" printed against all twenty names is a
+              {/* Blank where the meal has no choice or only one: a sheet
+                  with the one dish printed against all twenty names is a
                   column that says only that the sheet is the sheet. */}
-              {choice!.optionLabel ?? choice!.optionId ?? ""}
+              {rowDishWords(choice!, item)}
             </td>
           </tr>
         ))}

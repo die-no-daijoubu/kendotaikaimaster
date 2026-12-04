@@ -750,6 +750,24 @@ export function choiceForItem(
 }
 
 /**
+ * The dish column of a printed name row: the count where somebody took more
+ * than one, then the dish — except where the price list offers the meal one
+ * choice.
+ *
+ * There, every row would print the same words — a lunch sheet repeating its
+ * one set against all fifty names, which is the column saying only that the
+ * sheet is the sheet. So it is blank, and keeps the count, because that is the
+ * one thing it still says. An order against a choice the price list no longer
+ * has is not the one choice, so then every row names its dish as before.
+ */
+export function rowDishWords(choice: MealChoiceLine, item: MealItemTotal): string {
+  const count = choice.quantity > 1 ? `${choice.quantity}×` : "";
+  if (item.options.length === 1 && item.unmatchedOptions.length === 0) return count;
+  const dish = choice.optionLabel ?? choice.optionId ?? "";
+  return count && dish ? `${count} ${dish}` : count || dish;
+}
+
+/**
  * The sensei list in the order the table is laid, top seat first.
  *
  * Seniority is the default and it is only a default. A Japanese top table is
