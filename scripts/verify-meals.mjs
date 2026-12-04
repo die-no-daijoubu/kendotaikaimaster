@@ -41,6 +41,7 @@
  * merely recorded.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
   aggregateMeals,
@@ -938,6 +939,24 @@ check("choiceForItem finds a person's dish, and says nothing where they ordered 
   assert.equal(choiceForItem(person, "meal-sun-lunch").optionLabel, "Salmon");
   assert.equal(choiceForItem(person, "meal-sun-lunch").quantity, 2);
   assert.equal(choiceForItem(person, "meal-sat-lunch"), undefined);
+});
+
+check("the printed sheet's blocks share fixed columns, so the dish column lines up down the page", () => {
+  const src = readFileSync("src/app/print/meals/page.tsx", "utf8");
+  assert.match(src, /<table className="w-full table-fixed /, "a block's table is fixed-layout");
+  assert.match(src, /<colgroup>/);
+  assert.match(src, /<col style=\{\{ width: `\$\{widths\.dish\}%` \}\} \/>/, "every block has the dish column");
+  const m = src.match(/const COLUMN = \{ number: (\d+), box: (\d+), name: (\d+), dojo: (\d+), dish: (\d+) \} as const;/);
+  assert.ok(m, "the shared widths");
+  const [number, box, name, dojo, dish] = m.slice(1).map(Number);
+  // The sensei block has every column; a dojo block gives the number's and the
+  // dojo's room to the name. Both fill the width, so the dish starts in one place.
+  assert.equal(number + box + name + dojo + dish, 100);
+  assert.match(
+    src,
+    /const name = COLUMN\.name \+ \(numbered \? 0 : COLUMN\.number\) \+ \(showDojo \? 0 : COLUMN\.dojo\);/,
+  );
+  assert.doesNotMatch(src, /whitespace-nowrap/, "a long name wraps in its column rather than running into the next");
 });
 
 // ── The seating order ───────────────────────────────────────────────────────

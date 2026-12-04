@@ -250,9 +250,17 @@ function People({
     .map((person) => ({ person, choice: choiceForItem(person, item.priceItemId) }))
     .filter((row) => row.choice !== undefined);
   if (!rows.length) return null;
+  const widths = columnWidths({ numbered, showDojo });
 
   return (
-    <table className="w-full text-[10px] leading-tight">
+    <table className="w-full table-fixed text-[10px] leading-tight">
+      <colgroup>
+        {numbered && <col style={{ width: `${widths.number}%` }} />}
+        <col style={{ width: `${widths.box}%` }} />
+        <col style={{ width: `${widths.name}%` }} />
+        {showDojo && <col style={{ width: `${widths.dojo}%` }} />}
+        <col style={{ width: `${widths.dish}%` }} />
+      </colgroup>
       <tbody>
         {rows.map(({ person, choice }, index) => (
           <tr
@@ -265,19 +273,19 @@ function People({
             }
           >
             {numbered && (
-              <td className="w-5 py-0.5 pr-1 text-right tabular-nums">{index + 1}.</td>
+              <td className="py-0.5 pr-1 text-right tabular-nums">{index + 1}.</td>
             )}
             {/* An empty bordered cell rather than a ☐ glyph: this is
                 photocopied, and a drawn box survives a bad copier where a
                 font-dependent character does not. */}
-            <td className="w-4 py-0.5 pr-1">
+            <td className="py-0.5 pr-1">
               <span className="inline-block size-2.5 border border-black" />
             </td>
-            <td className="py-0.5 pr-2 whitespace-nowrap">
+            <td className="py-0.5 pr-2 break-words">
               {person.name}
               {person.rankLabel && <span className="ml-1">{person.rankLabel}</span>}
             </td>
-            {showDojo && <td className="py-0.5 pr-2 whitespace-nowrap">{person.dojoLabel}</td>}
+            {showDojo && <td className="py-0.5 pr-2 break-words">{person.dojoLabel}</td>}
             <td className="py-0.5 font-medium">
               {choice!.quantity > 1 && `${choice!.quantity}× `}
               {/* Blank where the meal has no choice: a Friday dinner sheet
@@ -290,4 +298,22 @@ function People({
       </tbody>
     </table>
   );
+}
+
+/**
+ * The columns every block on a sheet shares, in percent of the sheet's width.
+ *
+ * Each block is its own table, and a table sizes its columns to its own
+ * names — so the dish column started wherever that dojo's longest name ended,
+ * and the eye had to find it again in every block. Fixed widths line it up
+ * down the whole sheet: **the dish column is the same width in every table,
+ * and ends at the right edge**, so it starts at the same place in all of them.
+ * A block without the seat number or the dojo gives that room to the name,
+ * which is what keeps the sum, and so the dish column's start, the same.
+ */
+const COLUMN = { number: 4, box: 3, name: 37, dojo: 18, dish: 38 } as const;
+
+function columnWidths({ numbered, showDojo }: { numbered: boolean; showDojo: boolean }) {
+  const name = COLUMN.name + (numbered ? 0 : COLUMN.number) + (showDojo ? 0 : COLUMN.dojo);
+  return { number: COLUMN.number, box: COLUMN.box, name, dojo: COLUMN.dojo, dish: COLUMN.dish };
 }
